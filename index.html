@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Miami Nights</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .text-amber { color: #fbbf24; }
+    .text-dim { color: #475569; }
+  </style>
+</head>
+<body>
+  <div id="error"><div>
+    <strong style="color:#fbbf24;font-size:20px;display:block;margin-bottom:8px">Ошибка</strong>
+    <span id="err-msg">—</span><br><br>
+    <button class="hud-btn" onclick="location.reload()">Перезапуск</button>
+  </div></div>
+
+  <div id="loadbar">
+    <div class="font-title" style="font-size:42px">MIAMI <span style="color:#fbbf24">NIGHTS</span></div>
+    <div id="load-text" style="color:#94a3b8;margin-top:8px;font-size:13px">Загрузка моделей…</div>
+    <div class="bar"><div class="fill" id="load-fill"></div></div>
+  </div>
+
+  <section id="title" style="display:none">
+    <div style="color:#fbbf24;font-size:11px;font-weight:800;letter-spacing:.3em;margin-bottom:8px">OFFLINE · OPEN WORLD</div>
+    <h1>MIAMI <span style="color:#fbbf24">NIGHTS</span></h1>
+    <p style="color:#94a3b8;max-width:420px;margin-top:12px;font-size:14px;line-height:1.5">
+      Серьёзный оффлайн-город в духе браузерных open-world (как Bayday), без онлайна.
+      GLB-машины, камера мышью, миссии с диалогами.
+    </p>
+    <button id="btn-start" class="hud-btn" style="margin-top:28px;background:linear-gradient(#fbbf24,#d97706);color:#111;font-size:14px;padding:12px 28px">
+      Новая игра
+    </button>
+    <p style="color:#475569;font-size:11px;margin-top:18px">
+      Клик по экрану — захват мыши · WASD · E — машина · Shift — бег · M — карта · Пробел — диалог
+    </p>
+  </section>
+
+  <div id="canvas-host"></div>
+
+  <div id="hud">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div class="ptr" style="display:flex;gap:6px;flex-wrap:wrap">
+        <button id="btn-map" class="hud-btn">🗺 Карта</button>
+      </div>
+      <div id="mission-title" class="font-hud" style="color:#fbbf24;font-size:12px;letter-spacing:.08em;background:rgba(0,0,0,.7);padding:6px 12px;border-radius:6px;border:1px solid rgba(251,191,36,.35)">—</div>
+      <div style="text-align:right">
+        <div id="wanted" style="font-size:16px;filter:drop-shadow(0 1px 0 #000)"></div>
+        <div id="cash" class="font-hud" style="color:#34d399;font-size:20px;font-weight:700">$3,200</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto 0">
+      <div id="prompt"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <div id="subtitle" style="background:rgba(0,0,0,.8);border:1px solid #334155;padding:8px 14px;border-radius:8px;font-size:13px;max-width:480px;text-align:center;line-height:1.4">—</div>
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:flex-end">
+        <div id="minimap"><canvas id="minimap-c" width="132" height="100"></canvas></div>
+        <div style="background:rgba(0,0,0,.75);border:1px solid #1e293b;padding:8px 12px;border-radius:8px;font-size:11px;color:#94a3b8">
+          <div id="speedo" class="font-hud" style="display:none;color:#fbbf24;font-size:15px;margin-bottom:4px">0 MPH</div>
+          <div><b style="color:#fff">WASD</b> движение</div>
+          <div><b style="color:#fff">Мышь</b> камера (клик)</div>
+          <div><b style="color:#fff">E</b> машина</div>
+          <div><b style="color:#fff">M</b> карта</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dialogue">
+    <div class="dlg-box">
+      <div class="dlg-name" id="dlg-name">—</div>
+      <div class="dlg-text" id="dlg-text"></div>
+      <div class="dlg-hint">Пробел / клик — далее</div>
+    </div>
+  </div>
+
+  <div id="banner"><div class="inner">
+    <div class="font-hud" style="color:#fbbf24;font-size:12px;letter-spacing:.12em" id="banner-sub">МИССИЯ</div>
+    <div class="font-title" style="font-size:28px" id="banner-title">—</div>
+  </div></div>
+
+  <div class="touch" id="touch">
+    <div class="joy" id="joy"><div class="joy-thumb" id="joy-thumb"></div></div>
+    <div class="tbtns">
+      <div style="display:flex;gap:8px">
+        <button class="tbtn" id="t-car"><span>🚗</span>CAR</button>
+        <button class="tbtn" id="t-boost"><span>⚡</span>RUN</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="tbtn" id="t-brake"><span>🛑</span>JMP</button>
+        <button class="tbtn" id="t-gas"><span>▶</span>GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="map-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #1e293b;padding-bottom:10px">
+      <div>
+        <div class="font-title" style="font-size:24px">MIAMI GPS</div>
+        <div style="font-size:11px;color:#64748b">Тап — точка маршрута</div>
+      </div>
+      <button id="btn-close-map" class="hud-btn" style="background:#fbbf24;color:#111">Закрыть</button>
+    </div>
+    <canvas id="bigmap" width="800" height="520"></canvas>
+  </section>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
