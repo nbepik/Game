@@ -1,1885 +1,1095 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HYPER SCOOT 3D — Electric Scooter Simulator</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #090d16; font-family: 'Inter', sans-serif;
-      color: #f8fafc;
-    }
-    #game-canvas {
-      display: block; width: 100%; height: 100%;
-      position: fixed; inset: 0; z-index: 1;
-    }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-    .glass {
-      background: rgba(13, 19, 33, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .glass-bright {
-      background: rgba(20, 29, 49, 0.85);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .swatch-btn {
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
-    }
-    .swatch-btn:hover { transform: scale(1.1); }
-    .swatch-btn.active {
-      transform: scale(1.15);
-      box-shadow: 0 0 0 3px #0f172a, 0 0 0 5px #38bdf8;
-    }
-    .scooter-card {
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .scooter-card:hover { transform: translateY(-2px); }
-    .scooter-card.active {
-      border-color: #38bdf8;
-      background: rgba(14, 165, 233, 0.16);
-      box-shadow: 0 10px 30px -10px rgba(14, 165, 233, 0.45);
-    }
-    @keyframes pulsePop {
-      0% { transform: scale(0.85); opacity: 0; }
-      50% { transform: scale(1.06); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .trick-pop { animation: pulsePop 0.28s ease-out forwards; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>HYPER SCOOT 3D — Mobile & Tablet Simulator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #bce3ff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
+  #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
-  <!-- Three.js Import Map (ES Modules via CDN) -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+  /* Speed lines overlay */
+  #speed-lines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0;
+    background: radial-gradient(circle at center, transparent 52%, rgba(255,255,255,0.45) 88%, rgba(255,255,255,0.85) 100%);
+    transition: opacity 0.1s linear;
+  }
+
+  /* Desktop Lock Screen */
+  #desktop-gate {
+    display: none; position: fixed; inset: 0; z-index: 9999;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+  }
+  #desktop-gate h1 { font-size: 28px; margin-bottom: 12px; letter-spacing: 1px; }
+  #desktop-gate p { max-width: 420px; color: #94a3b8; line-height: 1.5; font-size: 15px; }
+
+  /* Start / Customization Modal */
+  #menu-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(15, 23, 42, 0.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .menu-card {
+    background: rgba(255, 255, 255, 0.94); border-radius: 22px; padding: 20px;
+    width: 100%; max-width: 440px; box-shadow: 0 20px 50px rgba(15,23,42,0.28);
+    border: 1px solid rgba(255,255,255,0.8);
+  }
+  .menu-title { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; color: #0f172a; text-align: center; }
+  .menu-sub { font-size: 12px; color: #475569; text-align: center; margin-bottom: 14px; font-weight: 600; }
+  .section-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; margin: 10px 0 6px; }
+  .swatches { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18); transition: transform 0.15s;
+  }
+  .swatch.active { border-color: #0f172a; transform: scale(1.15); }
+  .scooter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .scoot-btn {
+    padding: 10px; border-radius: 14px; border: 2px solid #cbd5e1; background: #f8fafc;
+    text-align: left; cursor: pointer; transition: all 0.15s;
+  }
+  .scoot-btn.active { border-color: #0284c7; background: #e0f2fe; }
+  .scoot-name { font-size: 13px; font-weight: 800; color: #0f172a; }
+  .scoot-spec { font-size: 11px; color: #475569; margin-top: 2px; }
+  #model-status {
+    font-size: 11px; background: #f1f5f9; border-radius: 10px; padding: 8px 10px;
+    color: #334155; margin-bottom: 14px; line-height: 1.4;
+  }
+  #start-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 14px;
+    background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+    font-size: 16px; font-weight: 900; letter-spacing: 0.8px; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+  }
+
+  /* HUD */
+  #hud { display: none; position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  .hud-top {
+    position: absolute; top: max(12px, env(safe-area-inset-top)); left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .stat-pill {
+    background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(6px);
+    padding: 8px 12px; border-radius: 14px; box-shadow: 0 4px 14px rgba(15,23,42,0.12);
+    border: 1px solid rgba(255,255,255,0.9);
+  }
+  .speed-val { font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1; }
+  .speed-unit { font-size: 10px; font-weight: 800; color: #0284c7; }
+  .score-val { font-size: 18px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+  .score-lbl { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; pointer-events: auto; }
+  .hud-btn {
+    background: rgba(15, 23, 42, 0.85); color: #fff; border: none; border-radius: 12px;
+    padding: 9px 12px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .hud-btn.pov { background: #0284c7; }
+
+  /* Fork Warning */
+  #fork-banner {
+    display: none; position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+    background: rgba(245, 158, 11, 0.95); color: #fff; font-weight: 900; font-size: 12px;
+    padding: 6px 14px; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  /* Bottom Notifications Stack (Above Controls) */
+  #bottom-alerts {
+    position: absolute; bottom: 168px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    width: 90%; max-width: 360px; pointer-events: none; z-index: 15;
+  }
+  #wheelie-box {
+    display: none; width: 210px; background: rgba(15,23,42,0.85); padding: 6px 10px;
+    border-radius: 12px; color: #fff; text-align: center;
+  }
+  .wheelie-bar-bg { width: 100%; height: 8px; background: #334155; border-radius: 6px; overflow: hidden; margin-top: 4px; position: relative; }
+  .wheelie-sweet { position: absolute; left: 35%; width: 35%; height: 100%; background: rgba(34,197,94,0.45); }
+  #wheelie-fill { width: 0%; height: 100%; background: #38bdf8; transition: width 0.05s; }
+  #combo-toast {
+    display: none; background: linear-gradient(135deg, #16a34a, #059669); color: #fff;
+    font-weight: 900; font-size: 14px; padding: 7px 16px; border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(5,150,105,0.4); text-align: center;
+  }
+  #crash-toast {
+    display: none; background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff;
+    font-weight: 900; font-size: 14px; padding: 8px 18px; border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(220,38,38,0.45); text-align: center;
+  }
+
+  /* Touch Controls */
+  .controls-left {
+    position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 16px;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: auto;
+  }
+  .steer-pad {
+    width: 156px; height: 54px; background: rgba(255,255,255,0.82); border-radius: 27px;
+    border: 2px solid rgba(15,23,42,0.18); position: relative; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(15,23,42,0.15);
+  }
+  .steer-knob {
+    width: 44px; height: 44px; border-radius: 50%; background: #0f172a; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px;
+    position: absolute; left: 54px; pointer-events: none;
+  }
+  .steer-btns { display: flex; gap: 8px; }
+  .ctrl-btn {
+    background: rgba(255,255,255,0.88); border: 2px solid rgba(15,23,42,0.15); border-radius: 16px;
+    font-weight: 900; color: #0f172a; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.14); active: scale(0.95);
+  }
+  .ctrl-btn:active, .ctrl-btn.pressed { background: #0284c7; color: #fff; border-color: #0284c7; }
+  .steer-btn { width: 74px; height: 48px; font-size: 18px; }
+
+  .controls-right {
+    position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); right: 16px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto;
+  }
+  .action-row { display: flex; gap: 8px; }
+  .act-btn { width: 66px; height: 52px; font-size: 11px; flex-direction: column; gap: 2px; }
+  .gas-btn { width: 78px; height: 64px; background: rgba(22,163,74,0.9); color: #fff; border-color: #15803d; font-size: 13px; }
+  .brake-btn { width: 64px; height: 64px; background: rgba(220,38,38,0.88); color: #fff; border-color: #b91c1c; font-size: 12px; }
+
+  /* Airborne Trick Grid */
+  #trick-pad {
+    display: none; position: absolute; bottom: 96px; right: 16px;
+    grid-template-columns: 1fr 1fr; gap: 6px; pointer-events: auto;
+  }
+  .trick-btn {
+    background: rgba(124, 58, 237, 0.92); color: #fff; border: none; border-radius: 12px;
+    padding: 9px 10px; font-size: 10px; font-weight: 900; box-shadow: 0 4px 12px rgba(124,58,237,0.4);
+  }
+</style>
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
 
-  <!-- START SCREEN / CUSTOMIZATION OVERLAY -->
-  <div id="start-screen" class="fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-8 pointer-events-none">
-    <!-- Top Header -->
-    <div class="flex flex-wrap items-center justify-between gap-3 pointer-events-auto">
-      <div class="glass px-4 py-2.5 rounded-2xl flex items-center gap-3">
-        <div class="w-3 h-3 rounded-full bg-sky-400 animate-pulse"></div>
-        <div>
-          <h1 class="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 bg-clip-text text-transparent">
-            HYPER SCOOT 3D
-          </h1>
-          <p class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold">Urban E-Scooter Sim</p>
-        </div>
+<div id="desktop-gate">
+  <h1>📱 Mobile & Tablet Only</h1>
+  <p>HYPER SCOOT 3D is built exclusively for touchscreens. Open this page on your iPhone, Android phone, or iPad/Tablet to ride.</p>
+</div>
+
+<canvas id="game-canvas"></canvas>
+<div id="speed-lines"></div>
+
+<!-- Start & Customization Menu -->
+<div id="menu-overlay">
+  <div class="menu-card">
+    <div class="menu-title">HYPER SCOOT 3D</div>
+    <div class="menu-sub">Endless Highway • Wheelies • Stunts • 180° Head-Look</div>
+
+    <div class="section-label">Rider Outfit Color</div>
+    <div class="swatches" id="color-swatches">
+      <div class="swatch active" data-color="#ef4444" style="background:#ef4444"></div>
+      <div class="swatch" data-color="#2563eb" style="background:#2563eb"></div>
+      <div class="swatch" data-color="#16a34a" style="background:#16a34a"></div>
+      <div class="swatch" data-color="#f59e0b" style="background:#f59e0b"></div>
+      <div class="swatch" data-color="#8b5cf6" style="background:#8b5cf6"></div>
+      <div class="swatch" data-color="#111827" style="background:#111827"></div>
+    </div>
+
+    <div class="section-label">Select Electric Scooter</div>
+    <div class="scooter-grid">
+      <div class="scoot-btn active" data-scooter="dualtron">
+        <div class="scoot-name">Dualtron Thunder 3</div>
+        <div class="scoot-spec">105 km/h • Hyper Torque</div>
       </div>
-
-      <div class="glass px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs">
-        <span id="model-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-        <span id="model-status-text" class="text-slate-300 font-medium">Checking ./models/*.glb...</span>
+      <div class="scoot-btn" data-scooter="kukirin">
+        <div class="scoot-name">KuKirin G4</div>
+        <div class="scoot-spec">95 km/h • Stunt Agile</div>
       </div>
     </div>
 
-    <!-- Bottom/Side Customization Panel -->
-    <div class="w-full max-w-xl mx-auto md:mx-0 md:ml-auto glass rounded-3xl p-5 sm:p-6 shadow-2xl pointer-events-auto space-y-5">
-      <div>
-        <div class="flex items-center justify-between mb-2.5">
-          <label class="text-xs font-bold uppercase tracking-wider text-sky-400">1. Choose Electric Scooter</label>
-          <span class="text-[11px] text-slate-400 mono">GLB Ready</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button type="button" id="btn-scooter-dualtron" class="scooter-card active text-left p-3.5 rounded-2xl border border-slate-700/80 bg-slate-900/60 cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="font-extrabold text-sm text-white">Dualtron Thunder 3</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold">PRO</span>
-            </div>
-            <p class="text-xs text-slate-400 mt-1">Twin-stem beast. Extreme torque &amp; 100 km/h top speed.</p>
-            <div class="mt-2.5 space-y-1 text-[10px] mono text-slate-300">
-              <div class="flex justify-between"><span>TOP SPEED</span><span>100 KM/H</span></div>
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-sky-400 w-[95%]"></div></div>
-              <div class="flex justify-between"><span>STUNT AGILITY</span><span>78%</span></div>
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-400 w-[78%]"></div></div>
-            </div>
-          </button>
+    <div id="model-status">Scanning game files for custom .glb models...</div>
+    <button id="start-btn">RIDE NOW</button>
+  </div>
+</div>
 
-          <button type="button" id="btn-scooter-kukirin" class="scooter-card text-left p-3.5 rounded-2xl border border-slate-700/80 bg-slate-900/60 cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="font-extrabold text-sm text-white">KuKirin G4</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 font-bold">STUNT</span>
-            </div>
-            <p class="text-xs text-slate-400 mt-1">Lighter chassis, fast tailwhips &amp; effortless wheelie lock.</p>
-            <div class="mt-2.5 space-y-1 text-[10px] mono text-slate-300">
-              <div class="flex justify-between"><span>TOP SPEED</span><span>78 KM/H</span></div>
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-sky-400 w-[78%]"></div></div>
-              <div class="flex justify-between"><span>STUNT AGILITY</span><span>96%</span></div>
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-400 w-[96%]"></div></div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      <!-- Rider Outfit Color Picker -->
-      <div>
-        <div class="flex items-center justify-between mb-2.5">
-          <label class="text-xs font-bold uppercase tracking-wider text-sky-400">2. Rider Outfit &amp; Gear Color</label>
-          <span id="selected-color-name" class="text-xs font-semibold text-slate-300">Electric Cyan</span>
-        </div>
-        <div id="color-swatches" class="flex flex-wrap items-center gap-3">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Camera View Preference -->
-      <div class="flex items-center justify-between bg-slate-900/70 px-3.5 py-2.5 rounded-2xl border border-slate-800">
-        <div>
-          <div class="text-xs font-bold text-slate-200">Camera Perspective</div>
-          <div class="text-[11px] text-slate-400">180° forward head-look (Left / Front / Right)</div>
-        </div>
-        <button type="button" id="btn-toggle-cam-mode" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 border border-slate-700 cursor-pointer">
-          Rider POV
-        </button>
-      </div>
-
-      <!-- Start Action -->
-      <button type="button" id="btn-start-ride" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-black text-base tracking-wide shadow-lg shadow-sky-500/25 transition transform active:scale-[0.99] cursor-pointer">
-        START RIDE
-      </button>
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top">
+    <div class="stat-pill">
+      <div class="speed-val" id="hud-speed">0</div>
+      <div class="speed-unit">KM/H</div>
+    </div>
+    <div class="stat-pill">
+      <div class="score-lbl">Score & Dist</div>
+      <div class="score-val"><span id="hud-score">0</span> <span style="font-size:12px;color:#0284c7" id="hud-dist">0m</span></div>
+    </div>
+    <div class="top-actions">
+      <button class="hud-btn pov" id="btn-pov">3RD POV</button>
+      <button class="hud-btn" id="btn-garage">GARAGE</button>
     </div>
   </div>
 
-  <!-- GAMEPLAY HUD -->
-  <div id="hud-overlay" class="fixed inset-0 z-10 pointer-events-none hidden flex-col justify-between p-4 sm:p-6">
-    <!-- Top HUD Bar -->
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <!-- Score & Distance -->
-      <div class="glass px-4 py-3 rounded-2xl flex items-center gap-5">
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Total Score</div>
-          <div id="hud-score" class="text-2xl font-black mono text-white">0</div>
-        </div>
-        <div class="h-8 w-px bg-slate-700/70"></div>
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Distance</div>
-          <div id="hud-distance" class="text-lg font-bold mono text-sky-300">0.00 km</div>
-        </div>
-        <div class="h-8 w-px bg-slate-700/70 hidden sm:block"></div>
-        <div class="hidden sm:block">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Best Combo</div>
-          <div id="hud-best-combo" class="text-lg font-bold mono text-emerald-400">0</div>
-        </div>
-      </div>
+  <div id="fork-banner">⚠️ 2-WAY FORK AHEAD — PICK LEFT OR RIGHT!</div>
 
-      <!-- Fork / Navigation Indicator -->
-      <div id="fork-banner" class="hidden glass-bright px-4 py-2.5 rounded-2xl items-center gap-3 text-xs font-bold text-sky-300">
-        <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">2-WAY SPLIT AHEAD</span>
-        <span>Steer LEFT or RIGHT to pick your route!</span>
-      </div>
-
-      <!-- Menu / Camera Switch Buttons -->
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <button type="button" id="hud-cam-btn" class="glass hover:bg-slate-800/80 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 cursor-pointer">
-          View: Rider POV (C)
-        </button>
-        <button type="button" id="hud-garage-btn" class="glass hover:bg-slate-800/80 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-300 cursor-pointer">
-          Garage (ESC)
-        </button>
+  <div id="bottom-alerts">
+    <div id="wheelie-box">
+      <div style="font-size:10px;font-weight:900;letter-spacing:0.6px;">WHEELIE BALANCE (<span id="wheelie-deg">0</span>°)</div>
+      <div class="wheelie-bar-bg">
+        <div class="wheelie-sweet"></div>
+        <div id="wheelie-fill"></div>
       </div>
     </div>
+    <div id="combo-toast"></div>
+    <div id="crash-toast"></div>
+  </div>
 
-    <!-- Center Dynamic Trick & Wheelie Feedback -->
-    <div class="flex flex-col items-center justify-center my-auto space-y-3">
-      <!-- Live Trick / Combo Banner -->
-      <div id="trick-banner" class="hidden glass-bright px-6 py-3 rounded-2xl text-center shadow-xl">
-        <div id="trick-name" class="text-lg sm:text-2xl font-black tracking-wide text-amber-300 uppercase">WHEELIE!</div>
-        <div class="flex items-center justify-center gap-3 mt-1 mono text-sm">
-          <span id="trick-points" class="text-white font-bold">+250</span>
-          <span id="trick-mult" class="px-2 py-0.5 rounded-md bg-emerald-500/25 text-emerald-300 font-extrabold">x2.0</span>
-        </div>
-      </div>
+  <!-- Trick Pad when airborne -->
+  <div id="trick-pad">
+    <button class="trick-btn" data-trick="TAILWHIP">TAILWHIP +250</button>
+    <button class="trick-btn" data-trick="BARSPIN">BARSPIN +180</button>
+    <button class="trick-btn" data-trick="360 SPIN">360 SPIN +350</button>
+    <button class="trick-btn" data-trick="SUPERMAN">SUPERMAN +400</button>
+  </div>
 
-      <!-- Wheelie Balance Meter (Visible when pulling wheelie) -->
-      <div id="wheelie-meter-box" class="hidden glass px-4 py-2.5 rounded-2xl w-64">
-        <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-1">
-          <span class="text-slate-400">Low</span>
-          <span class="text-emerald-400">Sweet Spot</span>
-          <span class="text-rose-400">Loop Out!</span>
-        </div>
-        <div class="relative w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
-          <!-- Sweet Spot Zone -->
-          <div class="absolute top-0 bottom-0 left-[42%] width-[28%] w-[28%] bg-emerald-500/35 border-x border-emerald-400/60"></div>
-          <!-- Danger Zone -->
-          <div class="absolute top-0 bottom-0 right-0 w-[18%] bg-rose-500/40"></div>
-          <!-- Needle -->
-          <div id="wheelie-needle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_8px_#fff] transition-none" style="left: 10%;"></div>
-        </div>
-      </div>
-
-      <!-- Crash / Wipeout Toast -->
-      <div id="wipeout-banner" class="hidden bg-rose-950/90 border border-rose-500/60 px-6 py-3 rounded-2xl text-center shadow-2xl">
-        <div id="wipeout-title" class="text-lg font-black text-rose-300 uppercase">WIPEOUT!</div>
-        <div id="wipeout-sub" class="text-xs text-rose-200/80 mt-0.5">Combo lost — back on deck!</div>
-      </div>
+  <!-- Left Steering -->
+  <div class="controls-left">
+    <div class="steer-pad" id="steer-pad">
+      <div class="steer-knob" id="steer-knob">↔</div>
     </div>
-
-    <!-- Bottom HUD: Speedometer & Controls Guide -->
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <!-- Controls Legend -->
-      <div class="glass px-4 py-3 rounded-2xl text-[11px] text-slate-300 space-y-1.5 max-w-md">
-        <div class="font-bold text-sky-400 uppercase tracking-wider text-[10px]">Controls &amp; Stunts</div>
-        <div class="grid grid-cols-2 gap-x-4 gap-y-1 mono text-[11px]">
-          <div><span class="text-white font-bold">W / ↑</span> Throttle</div>
-          <div><span class="text-white font-bold">S / ↓</span> Brake</div>
-          <div><span class="text-white font-bold">A D / ← →</span> Steer</div>
-          <div><span class="text-white font-bold">Mouse Drag</span> Look 180°</div>
-          <div><span class="text-amber-300 font-bold">E / Shift</span> Wheelie</div>
-          <div><span class="text-emerald-300 font-bold">Space</span> Bunny Hop</div>
-          <div><span class="text-cyan-300 font-bold">1 / J</span> Tailwhip (Air)</div>
-          <div><span class="text-cyan-300 font-bold">2 / K</span> Barspin (Air)</div>
-          <div><span class="text-cyan-300 font-bold">3 / L</span> 360 Spin (Air)</div>
-          <div><span class="text-cyan-300 font-bold">4 / I</span> Superman (Air)</div>
-        </div>
-      </div>
-
-      <!-- Digital Speedometer -->
-      <div class="glass px-5 py-3.5 rounded-3xl flex items-center gap-5 ml-auto">
-        <div>
-          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Speed</div>
-          <div class="flex items-baseline gap-1.5">
-            <span id="hud-speed" class="text-4xl sm:text-5xl font-black mono text-white tracking-tight">0</span>
-            <span class="text-xs font-bold text-sky-400">KM/H</span>
-          </div>
-          <div class="w-36 h-2 bg-slate-800 rounded-full overflow-hidden mt-2">
-            <div id="hud-speed-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-75" style="width: 0%;"></div>
-          </div>
-        </div>
-        <div class="text-right hidden sm:block">
-          <div id="hud-scooter-label" class="text-xs font-extrabold text-sky-300">Dualtron Thunder 3</div>
-          <div class="text-[10px] text-slate-400 mono mt-0.5">DUAL MOTOR • ABS</div>
-          <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
-            <span>180° HEAD-LOOK</span>
-          </div>
-        </div>
-      </div>
+    <div class="steer-btns">
+      <button class="ctrl-btn steer-btn" id="btn-left">◀</button>
+      <button class="ctrl-btn steer-btn" id="btn-right">▶</button>
     </div>
   </div>
 
-  <!-- Touch Controls for Mobile / Tablet -->
-  <div id="touch-controls" class="fixed bottom-28 inset-x-4 z-15 hidden justify-between items-end pointer-events-none md:hidden">
-    <div class="flex gap-2 pointer-events-auto">
-      <button type="button" id="touch-left" class="glass w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black active:bg-sky-500/40">◀</button>
-      <button type="button" id="touch-right" class="glass w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black active:bg-sky-500/40">▶</button>
+  <!-- Right Pedals & Stunts -->
+  <div class="controls-right">
+    <div class="action-row">
+      <button class="ctrl-btn act-btn" id="btn-wheelie"><span>WHEELIE</span></button>
+      <button class="ctrl-btn act-btn" id="btn-hop"><span>HOP</span></button>
     </div>
-    <div class="flex flex-col gap-2 pointer-events-auto">
-      <div class="flex gap-2">
-        <button type="button" id="touch-wheelie" class="glass px-3 h-12 rounded-2xl text-xs font-black text-amber-300 active:bg-amber-500/40">WHEELIE</button>
-        <button type="button" id="touch-jump" class="glass px-3 h-12 rounded-2xl text-xs font-black text-emerald-300 active:bg-emerald-500/40">HOP / TRICK</button>
-      </div>
-      <div class="flex gap-2 justify-end">
-        <button type="button" id="touch-brake" class="glass w-14 h-14 rounded-2xl text-xs font-black text-rose-300 active:bg-rose-500/40">BRK</button>
-        <button type="button" id="touch-gas" class="glass w-16 h-14 rounded-2xl text-xs font-black text-sky-300 active:bg-sky-500/40">GAS</button>
-      </div>
+    <div class="action-row">
+      <button class="ctrl-btn brake-btn" id="btn-brake">BRAKE</button>
+      <button class="ctrl-btn gas-btn" id="btn-gas">GAS</button>
     </div>
   </div>
+</div>
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 
-    // =========================================================================
-    // 1. CONFIGURATION & STATE
-    // =========================================================================
-    const RIDER_COLORS = [
-      { name: 'Electric Cyan', hex: 0x06b6d4, css: '#06b6d4' },
-      { name: 'Crimson Red',   hex: 0xef4444, css: '#ef4444' },
-      { name: 'Neon Lime',     hex: 0x22c55e, css: '#22c55e' },
-      { name: 'Sunset Orange', hex: 0xf97316, css: '#f97316' },
-      { name: 'Cyber Purple',  hex: 0xa855f7, css: '#a855f7' },
-      { name: 'Stealth Carbon',hex: 0x334155, css: '#334155' }
-    ];
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    const SCOOTER_SPECS = {
-      dualtron: {
-        id: 'dualtron',
-        name: 'Dualtron Thunder 3',
-        file: './models/dualtron_thunder_3.glb',
-        maxSpeed: 27.8,      // ~100 km/h in m/s
-        accel: 16.5,
-        brake: 26.0,
-        turnRate: 2.15,
-        wheelieTorque: 1.45,
-        spinSpeed: 6.8,
-        accentHex: 0x38bdf8
-      },
-      kukirin: {
-        id: 'kukirin',
-        name: 'KuKirin G4',
-        file: './models/KuKirin_G4_1to1.glb',
-        maxSpeed: 21.7,      // ~78 km/h in m/s
-        accel: 14.5,
-        brake: 24.0,
-        turnRate: 2.55,
-        wheelieTorque: 1.65,
-        spinSpeed: 8.6,
-        accentHex: 0xf97316
+// 1. Mobile & Tablet Gate
+const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
+const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (!isTouchDevice && !isMobileUA) {
+  document.getElementById('desktop-gate').style.display = 'flex';
+  document.getElementById('menu-overlay').style.display = 'none';
+}
+
+// 2. Scene, Bright Daylight & Renderer
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.28;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbce3ff);
+scene.fog = new THREE.FogExp2(0xcbe8ff, 0.0042);
+
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 420);
+
+// Sunny Sky Dome
+const skyGeo = new THREE.SphereGeometry(340, 24, 16);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: {
+    topColor: { value: new THREE.Color(0x2563eb) },
+    bottomColor: { value: new THREE.Color(0xe0f2fe) }
+  },
+  vertexShader: `varying vec3 vWorldPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorldPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `uniform vec3 topColor; uniform vec3 bottomColor; varying vec3 vWorldPos; void main() { float h = normalize(vWorldPos).y; gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), 0.65), 0.0)), 1.0); }`
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+// Bright Daylight Lighting
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x86efac, 1.38);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.95);
+sunLight.position.set(45, 95, 35);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 220;
+const d = 55;
+sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+scene.add(sunLight);
+
+// 3. State & Customization
+const state = {
+  running: false,
+  pov: '3rd', // '3rd' or '1st'
+  riderColor: '#ef4444',
+  scooterType: 'dualtron',
+  speed: 0, // m/s
+  distance: 0,
+  score: 0,
+  roadS: 0,
+  lateral: 0, // -1 to 1 across road width
+  steerInput: 0,
+  gas: false,
+  brake: false,
+  wheelieHold: false,
+  wheelieAngle: 0, // degrees
+  wheelieTimer: 0,
+  airborne: false,
+  vy: 0,
+  yOffset: 0,
+  activeTrick: null,
+  trickProgress: 0,
+  comboScore: 0,
+  comboCount: 0,
+  lookYaw: 0, // clamped -PI/2 to +PI/2
+  crashCooldown: 0,
+  activeBranch: 0 // -1 left fork, 0 main, +1 right fork
+};
+
+// 4. Automatic .glb Model Discovery
+const loader = new GLTFLoader();
+const loadedAssets = { rider: null, dualtron: null, kukirin: null };
+
+async function probeAndLoadGLB(candidates) {
+  const folders = ['./models/', './', './assets/', './assets/models/', './3d/'];
+  for (const folder of folders) {
+    for (const file of candidates) {
+      const url = folder + file;
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        if (res.ok) {
+          return await new Promise((resolve, reject) => {
+            loader.load(url, gltf => resolve(gltf.scene), undefined, reject);
+          });
+        }
+      } catch (_) {}
+    }
+  }
+  return null;
+}
+
+async function discoverGameModels() {
+  const statusEl = document.getElementById('model-status');
+  const [rider, dualtron, kukirin] = await Promise.all([
+    probeAndLoadGLB(['male_character_model.glb', 'character.glb', 'rider.glb']),
+    probeAndLoadGLB(['dualtron_thunder_3.glb', 'dualtron.glb']),
+    probeAndLoadGLB(['KuKirin_G4_1to1.glb', 'kukirin_g4.glb', 'kukirin.glb'])
+  ]);
+  loadedAssets.rider = rider;
+  loadedAssets.dualtron = dualtron;
+  loadedAssets.kukirin = kukirin;
+
+  const found = [];
+  if (rider) found.push('Rider');
+  if (dualtron) found.push('Dualtron Thunder 3');
+  if (kukirin) found.push('KuKirin G4');
+  statusEl.textContent = found.length
+    ? `Loaded custom 3D models: ${found.join(', ')}`
+    : 'Using built-in 3D models (drop .glb files in /models/ anytime)';
+  rebuildPlayerRig();
+}
+
+// 5. Player Rig (Scooter + Rider + Procedural Fallbacks)
+const playerRoot = new THREE.Group();
+const pitchGroup = new THREE.Group(); // pivots around rear wheel for wheelies
+const stuntGroup = new THREE.Group(); // spins for stunts
+playerRoot.add(pitchGroup);
+pitchGroup.add(stuntGroup);
+scene.add(playerRoot);
+
+function buildProceduralScooter(type) {
+  const g = new THREE.Group();
+  const isDualtron = type === 'dualtron';
+  const accent = isDualtron ? 0x0284c7 : 0xf97316;
+
+  // Deck
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.08, 1.15),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.6 })
+  );
+  deck.position.set(0, 0.22, -0.45);
+  deck.castShadow = true;
+  g.add(deck);
+
+  // LED Strip
+  const led = new THREE.Mesh(
+    new THREE.BoxGeometry(0.34, 0.025, 1.05),
+    new THREE.MeshBasicMaterial({ color: accent })
+  );
+  led.position.set(0, 0.21, -0.45);
+  g.add(led);
+
+  // Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.11, 20);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+  const rearW = new THREE.Mesh(wheelGeo, tireMat);
+  rearW.position.set(0, 0.18, 0);
+  const frontW = new THREE.Mesh(wheelGeo, tireMat);
+  frontW.position.set(0, 0.18, -0.95);
+  g.add(rearW, frontW);
+
+  // Stem & Handlebars
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.038, 1.05, 12),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 })
+  );
+  stem.position.set(0, 0.72, -0.88);
+  stem.rotation.x = 0.14;
+  g.add(stem);
+
+  const bar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.022, 0.64, 12),
+    new THREE.MeshStandardMaterial({ color: accent, metalness: 0.6 })
+  );
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, 1.22, -0.81);
+  g.add(bar);
+
+  return g;
+}
+
+function buildProceduralRider(colorHex) {
+  const g = new THREE.Group();
+  const outfitMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
+
+  // Legs
+  const legGeo = new THREE.CapsuleGeometry(0.075, 0.52, 6, 10);
+  const legL = new THREE.Mesh(legGeo, pantsMat); legL.position.set(-0.09, 0.62, -0.35);
+  const legR = new THREE.Mesh(legGeo, pantsMat); legR.position.set(0.09, 0.62, -0.55);
+  g.add(legL, legR);
+
+  // Torso
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.44, 8, 12), outfitMat);
+  torso.position.set(0, 1.15, -0.45);
+  torso.rotation.x = -0.15;
+  torso.castShadow = true;
+  g.add(torso);
+
+  // Arms reaching handlebars
+  const armGeo = new THREE.CapsuleGeometry(0.055, 0.46, 6, 10);
+  const armL = new THREE.Mesh(armGeo, outfitMat);
+  armL.position.set(-0.22, 1.24, -0.63); armL.rotation.x = 1.15; armL.rotation.z = -0.15;
+  const armR = new THREE.Mesh(armGeo, outfitMat);
+  armR.position.set(0.22, 1.24, -0.63); armR.rotation.x = 1.15; armR.rotation.z = 0.15;
+  g.add(armL, armR);
+
+  // Helmet / Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), outfitMat);
+  head.position.set(0, 1.56, -0.48);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1 }));
+  visor.position.set(0, 1.56, -0.57);
+  g.add(head, visor);
+
+  return g;
+}
+
+function normalizeModel(model, targetHeight, zOffset) {
+  const clone = model.clone();
+  const box = new THREE.Box3().setFromObject(clone);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const scale = targetHeight / Math.max(size.y, 0.001);
+  clone.scale.setScalar(scale);
+  const box2 = new THREE.Box3().setFromObject(clone);
+  const center = new THREE.Vector3();
+  box2.getCenter(center);
+  clone.position.set(-center.x, -box2.min.y, -center.z + zOffset);
+  clone.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  return clone;
+}
+
+function rebuildPlayerRig() {
+  while (stuntGroup.children.length) stuntGroup.remove(stuntGroup.children[0]);
+
+  const rawScooter = state.scooterType === 'dualtron' ? loadedAssets.dualtron : loadedAssets.kukirin;
+  if (rawScooter) {
+    stuntGroup.add(normalizeModel(rawScooter, 1.25, -0.48));
+  } else {
+    stuntGroup.add(buildProceduralScooter(state.scooterType));
+  }
+
+  if (loadedAssets.rider) {
+    const r = normalizeModel(loadedAssets.rider, 1.55, -0.42);
+    r.position.y += 0.22;
+    r.traverse(n => {
+      if (n.isMesh && n.material && n.material.color) {
+        n.material = n.material.clone();
+        n.material.color.lerp(new THREE.Color(state.riderColor), 0.45);
       }
-    };
-
-    const state = {
-      mode: 'MENU', // 'MENU' | 'PLAYING'
-      selectedScooter: 'dualtron',
-      selectedColorIndex: 0,
-      cameraView: 'POV', // 'POV' (Rider First-Person / Handlebar) | 'CHASE' (Close Behind-Shoulder)
-
-      // Player Physics (World X, Z, Heading)
-      pos: new THREE.Vector3(0, 0, 0),
-      heading: 0, // 0 = -Z direction
-      speed: 0,
-      steerAngle: 0,
-      leanAngle: 0,
-
-      // Vertical Jump & Suspension
-      jumpY: 0,
-      jumpVel: 0,
-      isGrounded: true,
-
-      // Wheelie Physics
-      wheeliePitch: 0, // 0 to ~1.15 rad (loop out > 1.02)
-      wheelieVel: 0,
-      isWheelieActive: false,
-      wheelieTime: 0,
-
-      // Airborne Stunts
-      activeTrick: null, // 'TAILWHIP' | 'BARSPIN' | 'SPIN360' | 'SUPERMAN'
-      trickProgress: 0,
-      tricksLandedInAir: [],
-
-      // Score & Progression
-      score: 0,
-      comboScore: 0,
-      comboMult: 1.0,
-      bestCombo: 0,
-      distanceMeters: 0,
-      wipeoutTimer: 0,
-
-      // 180-Degree Constrained Head-Look (-PI/2 to +PI/2 ONLY!)
-      lookYaw: 0,
-      lookPitch: 0,
-      isDraggingLook: false,
-      lastPointerX: 0,
-      lastPointerY: 0,
-
-      // Input map
-      keys: {}
-    };
-
-    // =========================================================================
-    // 2. THREE.JS SCENE, RENDERER & LIGHTING
-    // =========================================================================
-    const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1629);
-    scene.fog = new THREE.FogExp2(0x0c1629, 0.0085);
-
-    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 320);
-
-    // Sky Dome Gradient
-    const skyGeo = new THREE.SphereGeometry(280, 24, 16);
-    const skyMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms: {
-        topColor: { value: new THREE.Color(0x071124) },
-        horizonColor: { value: new THREE.Color(0x1e3a5f) },
-        bottomColor: { value: new THREE.Color(0x0c1629) }
-      },
-      vertexShader: `
-        varying vec3 vWorldPosition;
-        void main() {
-          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vWorldPosition = worldPosition.xyz;
-          gl_Position = projectionMatrix * viewMatrix * worldPosition;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 topColor;
-        uniform vec3 horizonColor;
-        uniform vec3 bottomColor;
-        varying vec3 vWorldPosition;
-        void main() {
-          float h = normalize(vWorldPosition).y;
-          vec3 col = mix(horizonColor, topColor, max(pow(max(h, 0.0), 0.55), 0.0));
-          col = mix(col, bottomColor, max(pow(max(-h, 0.0), 0.5), 0.0));
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `
     });
-    scene.add(new THREE.Mesh(skyGeo, skyMat));
+    stuntGroup.add(r);
+  } else {
+    stuntGroup.add(buildProceduralRider(state.riderColor));
+  }
+}
+rebuildPlayerRig();
+discoverGameModels();
 
-    // Lighting
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.95);
-    scene.add(hemiLight);
+// 6. Endless Procedural World (Curves, 2-Way Forks, Buildings, Greenery, Traffic)
+const ROAD_WIDTH = 11;
+const SEG_LEN = 4;
+const VISIBLE_SEGS = 95;
+const roadGroup = new THREE.Group();
+scene.add(roadGroup);
 
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.65);
-    dirLight.position.set(35, 65, 25);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(2048, 2048);
-    dirLight.shadow.camera.near = 5;
-    dirLight.shadow.camera.far = 160;
-    const d = 55;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
-    dirLight.shadow.bias = -0.0005;
-    scene.add(dirLight);
-    scene.add(dirLight.target);
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 });
+const grassMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.95 });
+const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const yellowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
 
-    // Ground base plane far below/around road
-    const groundGeo = new THREE.PlaneGeometry(1200, 1200);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0f1a24, roughness: 0.95 });
-    const groundPlane = new THREE.Mesh(groundGeo, groundMat);
-    groundPlane.rotation.x = -Math.PI / 2;
-    groundPlane.position.y = -0.06;
-    groundPlane.receiveShadow = true;
-    scene.add(groundPlane);
+const buildingColors = [0xf8fafc, 0xfef3c7, 0xe0f2fe, 0xfce7f3, 0xdbeafe, 0xf1f5f9];
+const buildingMats = buildingColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
 
-    // =========================================================================
-    // 3. PLAYER RIG, GLB MODEL LOADER & PROCEDURAL FALLBACKS
-    // =========================================================================
-    const playerRoot = new THREE.Group();
-    scene.add(playerRoot);
+function getRoadCenterX(s) {
+  return Math.sin(s * 0.0085) * 26 + Math.sin(s * 0.0032) * 42;
+}
 
-    // Sub-hierarchy for realistic wheelie (pivots around rear wheel axle!)
-    const rearAxlePivot = new THREE.Group();
-    rearAxlePivot.position.set(0, 0.16, 0.52); // Rear wheel contact pivot
-    playerRoot.add(rearAxlePivot);
+// Determine if a 2-way fork exists at distance s
+function getForkSpread(s) {
+  const cycle = s % 520;
+  if (cycle > 240 && cycle < 440) {
+    const t = (cycle - 240) / 200;
+    return Math.sin(t * Math.PI) * 14; // splits up to +/- 14m apart
+  }
+  return 0;
+}
 
-    const scooterBodyGroup = new THREE.Group();
-    scooterBodyGroup.position.set(0, -0.16, -0.52);
-    rearAxlePivot.add(scooterBodyGroup);
+const segments = [];
+for (let i = 0; i < VISIBLE_SEGS; i++) {
+  const g = new THREE.Group();
 
-    // Sub-pivots for tricks
-    const deckPivot = new THREE.Group();      // Spins for Tailwhip
-    const handlebarPivot = new THREE.Group(); // Spins for Barspin
-    const riderPivot = new THREE.Group();     // Moves for Superman / Rider mesh
-    scooterBodyGroup.add(deckPivot);
-    scooterBodyGroup.add(handlebarPivot);
-    scooterBodyGroup.add(riderPivot);
+  // Main / Left Road
+  const roadL = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.2, SEG_LEN + 0.2), roadMat);
+  roadL.receiveShadow = true;
+  g.add(roadL);
 
-    // Storage for loaded or procedural models
-    const loadedAssets = {
-      riderGLB: null,
-      dualtronGLB: null,
-      kukirinGLB: null,
-      customLoadedCount: 0
-    };
+  // Right Fork Road (shown during 2-way splits)
+  const roadR = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.2, SEG_LEN + 0.2), roadMat);
+  roadR.receiveShadow = true;
+  g.add(roadR);
 
-    const riderTintMaterials = [];
-    let procFrontWheel = null;
-    let procRearWheel = null;
+  // High-frequency dashed lane stripes for speed feel
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 1.8), stripeMat);
+  g.add(dash);
 
-    // Normalize any loaded GLB to fit target height and sit on Y=0 centered on X,Z
-    function normalizeGLB(gltfScene, targetHeight, rotateY = Math.PI) {
-      const wrapper = new THREE.Group();
-      const model = gltfScene.clone(true);
-      model.rotation.y = rotateY;
-      model.updateMatrixWorld(true);
+  const edgeL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, SEG_LEN + 0.2), yellowMat);
+  edgeL.position.x = -ROAD_WIDTH * 0.46;
+  const edgeR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, SEG_LEN + 0.2), yellowMat);
+  edgeR.position.x = ROAD_WIDTH * 0.46;
+  g.add(edgeL, edgeR);
 
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
-      box.getSize(size);
-      box.getCenter(center);
+  // Grass terrain
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(180, SEG_LEN + 0.4), grassMat);
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.y = -0.05;
+  grass.receiveShadow = true;
+  g.add(grass);
 
-      const maxDim = Math.max(size.y, 0.001);
-      const scale = targetHeight / maxDim;
-      model.scale.setScalar(scale);
+  // Buildings on both sides
+  const bMatL = buildingMats[i % buildingMats.length];
+  const bMatR = buildingMats[(i + 3) % buildingMats.length];
+  const hL = 10 + ((i * 7) % 18);
+  const hR = 12 + ((i * 11) % 20);
+  const bLeft = new THREE.Mesh(new THREE.BoxGeometry(10, hL, SEG_LEN * 1.8), bMatL);
+  bLeft.position.set(-22, hL / 2, 0);
+  bLeft.castShadow = true; bLeft.receiveShadow = true;
 
-      model.updateMatrixWorld(true);
-      const scaledBox = new THREE.Box3().setFromObject(model);
-      const scaledCenter = new THREE.Vector3();
-      scaledBox.getCenter(scaledCenter);
+  const bRight = new THREE.Mesh(new THREE.BoxGeometry(10, hR, SEG_LEN * 1.8), bMatR);
+  bRight.position.set(22, hR / 2, 0);
+  bRight.castShadow = true; bRight.receiveShadow = true;
+  g.add(bLeft, bRight);
 
-      model.position.x -= scaledCenter.x;
-      model.position.z -= scaledCenter.z;
-      model.position.y -= scaledBox.min.y;
+  roadGroup.add(g);
+  segments.push({ g, roadL, roadR, dash, edgeL, edgeR, bLeft, bRight, idx: i });
+}
 
-      model.traverse((child) => {
-        if (child.isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-        }
-      });
+// Realistic Traffic Cars
+const trafficCars = [];
+const carColors = [0xdc2626, 0x2563eb, 0xf8fafc, 0x1e293b, 0xf59e0b, 0x10b981];
 
-      wrapper.add(model);
-      return wrapper;
+function createTrafficCar(colorHex) {
+  const car = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.5, roughness: 0.3 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.15 });
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.68, 4.3), bodyMat);
+  chassis.position.y = 0.55;
+  chassis.castShadow = true;
+  car.add(chassis);
+
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.56, 2.2), glassMat);
+  cabin.position.set(0, 1.12, -0.15);
+  car.add(cabin);
+
+  // Tail lights
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.08), tailMat);
+  tl.position.set(-0.65, 0.65, 2.16);
+  const tr = tl.clone(); tr.position.x = 0.65;
+  car.add(tl, tr);
+
+  // Wheels
+  const wGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14);
+  wGeo.rotateZ(Math.PI / 2);
+  const wMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+  [[-0.95, 0.34, 1.3], [0.95, 0.34, 1.3], [-0.95, 0.34, -1.3], [0.95, 0.34, -1.3]].forEach(p => {
+    const w = new THREE.Mesh(wGeo, wMat);
+    w.position.set(...p);
+    car.add(w);
+  });
+
+  scene.add(car);
+  return car;
+}
+
+for (let i = 0; i < 12; i++) {
+  const mesh = createTrafficCar(carColors[i % carColors.length]);
+  trafficCars.push({
+    mesh,
+    s: 45 + i * 32,
+    lane: (i % 3) - 1, // -1, 0, +1
+    speed: 11 + (i % 4) * 2.5,
+    branch: i % 2 === 0 ? -1 : 1
+  });
+}
+
+// 7. Web Audio Synthesizer (Dual-Motor Whine & Wind Rush)
+let audioCtx = null, motorOsc = null, motorGain = null;
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  motorOsc = audioCtx.createOscillator();
+  motorGain = audioCtx.createGain();
+  motorOsc.type = 'sawtooth';
+  motorOsc.frequency.value = 65;
+  motorGain.gain.value = 0.0;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 420;
+  motorOsc.connect(filter);
+  filter.connect(motorGain);
+  motorGain.connect(audioCtx.destination);
+  motorOsc.start();
+}
+
+// 8. UI & Touch Controls Wiring
+document.querySelectorAll('.swatch').forEach(sw => {
+  sw.addEventListener('pointerdown', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    state.riderColor = sw.dataset.color;
+    rebuildPlayerRig();
+  });
+});
+
+document.querySelectorAll('.scoot-btn').forEach(btn => {
+  btn.addEventListener('pointerdown', () => {
+    document.querySelectorAll('.scoot-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.scooterType = btn.dataset.scooter;
+    rebuildPlayerRig();
+  });
+});
+
+document.getElementById('start-btn').addEventListener('pointerdown', () => {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  document.getElementById('menu-overlay').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  state.running = true;
+});
+
+document.getElementById('btn-garage').addEventListener('pointerdown', () => {
+  state.running = false;
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('menu-overlay').style.display = 'flex';
+});
+
+const povBtn = document.getElementById('btn-pov');
+povBtn.addEventListener('pointerdown', () => {
+  state.pov = state.pov === '3rd' ? '1st' : '3rd';
+  povBtn.textContent = state.pov === '3rd' ? '3RD POV' : '1ST POV';
+});
+
+function bindHold(id, prop) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); state[prop] = true; el.classList.add('pressed'); });
+  const off = () => { state[prop] = false; el.classList.remove('pressed'); };
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointercancel', off);
+  el.addEventListener('pointerleave', off);
+}
+bindHold('btn-gas', 'gas');
+bindHold('btn-brake', 'brake');
+bindHold('btn-wheelie', 'wheelieHold');
+
+// Hop / Bunny Jump
+document.getElementById('btn-hop').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  if (!state.airborne && state.crashCooldown <= 0) {
+    state.airborne = true;
+    state.vy = 7.4;
+    document.getElementById('trick-pad').style.display = 'grid';
+  }
+});
+
+// Airborne Stunts
+document.querySelectorAll('.trick-btn').forEach(btn => {
+  btn.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    if (!state.airborne || state.activeTrick) return;
+    state.activeTrick = btn.dataset.trick;
+    state.trickProgress = 0;
+  });
+});
+
+// Steering Pad + Quick Steer Buttons
+const steerPad = document.getElementById('steer-pad');
+const steerKnob = document.getElementById('steer-knob');
+let steerTouchId = null;
+
+steerPad.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  steerTouchId = e.pointerId;
+  steerPad.setPointerCapture(e.pointerId);
+  updateSteerPad(e.clientX);
+});
+steerPad.addEventListener('pointermove', e => {
+  if (e.pointerId === steerTouchId) updateSteerPad(e.clientX);
+});
+const resetSteerPad = e => {
+  if (e.pointerId === steerTouchId) {
+    steerTouchId = null;
+    state.steerInput = 0;
+    steerKnob.style.left = '54px';
+  }
+};
+steerPad.addEventListener('pointerup', resetSteerPad);
+steerPad.addEventListener('pointercancel', resetSteerPad);
+
+function updateSteerPad(clientX) {
+  const rect = steerPad.getBoundingClientRect();
+  const norm = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
+  state.steerInput = norm;
+  steerKnob.style.left = `${54 + norm * 50}px`;
+}
+
+let btnSteerDir = 0;
+const btnL = document.getElementById('btn-left');
+const btnR = document.getElementById('btn-right');
+btnL.addEventListener('pointerdown', e => { e.stopPropagation(); btnSteerDir = -1; btnL.classList.add('pressed'); });
+btnL.addEventListener('pointerup', () => { if (btnSteerDir === -1) btnSteerDir = 0; btnL.classList.remove('pressed'); });
+btnR.addEventListener('pointerdown', e => { e.stopPropagation(); btnSteerDir = 1; btnR.classList.add('pressed'); });
+btnR.addEventListener('pointerup', () => { if (btnSteerDir === 1) btnSteerDir = 0; btnR.classList.remove('pressed'); });
+
+// 180-Degree Forward Head-Look Drag (Strictly clamped -90° to +90°)
+let lookTouchId = null, lastLookX = 0;
+canvas.addEventListener('pointerdown', e => {
+  if (lookTouchId === null) { lookTouchId = e.pointerId; lastLookX = e.clientX; }
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId === lookTouchId) {
+    const dx = e.clientX - lastLookX;
+    lastLookX = e.clientX;
+    state.lookYaw = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, state.lookYaw - dx * 0.0055));
+  }
+});
+const endLook = e => {
+  if (e.pointerId === lookTouchId) { lookTouchId = null; }
+};
+canvas.addEventListener('pointerup', endLook);
+canvas.addEventListener('pointercancel', endLook);
+
+// Bottom Notification Helpers
+let comboTimeout = null, crashTimeout = null;
+function showCombo(text) {
+  const el = document.getElementById('combo-toast');
+  el.textContent = text;
+  el.style.display = 'block';
+  clearTimeout(comboTimeout);
+  comboTimeout = setTimeout(() => { el.style.display = 'none'; }, 1800);
+}
+
+function triggerCrash(reason) {
+  if (state.crashCooldown > 0) return;
+  state.crashCooldown = 1.6;
+  state.speed *= 0.22;
+  state.wheelieAngle = 0;
+  state.wheelieTimer = 0;
+  state.activeTrick = null;
+  state.comboCount = 0;
+  document.getElementById('wheelie-box').style.display = 'none';
+  document.getElementById('trick-pad').style.display = 'none';
+
+  const el = document.getElementById('crash-toast');
+  el.textContent = `💥 WIPEOUT! ${reason}`;
+  el.style.display = 'block';
+  clearTimeout(crashTimeout);
+  crashTimeout = setTimeout(() => { el.style.display = 'none'; }, 1900);
+}
+
+// 9. Main Simulation Loop
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (state.running) {
+    if (state.crashCooldown > 0) state.crashCooldown -= dt;
+
+    // Smoothly return head-look toward center when not dragging
+    if (lookTouchId === null) {
+      state.lookYaw *= Math.pow(0.06, dt);
     }
 
-    // Build Procedural Detailed Scooter (Dualtron Thunder 3 or KuKirin G4 style)
-    function buildProceduralScooter(type) {
-      deckPivot.clear();
-      handlebarPivot.clear();
-      procFrontWheel = null;
-      procRearWheel = null;
+    // Top speed & Acceleration (105 km/h = 29.17 m/s, 95 km/h = 26.39 m/s)
+    const maxSpeed = state.scooterType === 'dualtron' ? 29.17 : 26.39;
+    const accel = state.scooterType === 'dualtron' ? 18.5 : 16.0;
 
-      const isDualtron = type === 'dualtron';
-      const primaryColor = isDualtron ? 0x111827 : 0x18181b;
-      const accentColor = isDualtron ? 0x38bdf8 : 0xf97316;
+    if (state.gas && state.crashCooldown <= 0) {
+      state.speed = Math.min(maxSpeed, state.speed + accel * dt);
+    } else if (state.brake) {
+      state.speed = Math.max(0, state.speed - 28 * dt);
+    } else {
+      state.speed = Math.max(0, state.speed - 4.8 * dt);
+    }
 
-      const frameMat = new THREE.MeshStandardMaterial({ color: primaryColor, metalness: 0.7, roughness: 0.3 });
-      const accentMat = new THREE.MeshStandardMaterial({
-        color: accentColor, emissive: accentColor, emissiveIntensity: 0.55, roughness: 0.25
-      });
-      const tireMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.85 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.8, roughness: 0.2 });
+    // Steering
+    const activeSteer = state.steerInput !== 0 ? state.steerInput : btnSteerDir;
+    const steerResponsiveness = state.scooterType === 'kukirin' ? 1.85 : 1.55;
+    state.lateral += activeSteer * steerResponsiveness * dt * (0.45 + (state.speed / maxSpeed) * 0.75);
+    state.lateral = Math.max(-1.25, Math.min(1.25, state.lateral));
 
-      // Wheels (11-inch fat street tires)
-      function makeWheel() {
-        const wGroup = new THREE.Group();
-        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.055, 14, 24), tireMat);
-        tire.rotation.y = Math.PI / 2;
-        tire.castShadow = true;
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.09, 16), rimMat);
-        rim.rotation.z = Math.PI / 2;
-        wGroup.add(tire, rim);
-        return wGroup;
+    // Advance road position
+    state.roadS += state.speed * dt;
+    state.distance += state.speed * dt;
+    state.score += Math.floor(state.speed * dt * 2.5);
+
+    // Wheelie Physics
+    const wheelieBox = document.getElementById('wheelie-box');
+    if (state.wheelieHold && !state.airborne && state.speed > 4 && state.crashCooldown <= 0) {
+      state.wheelieAngle += 46 * dt;
+      wheelieBox.style.display = 'block';
+    } else if (!state.airborne && state.wheelieAngle > 0) {
+      if (state.wheelieTimer > 0.6) {
+        const pts = Math.floor(state.wheelieTimer * 140);
+        state.score += pts;
+        showCombo(`🔥 WHEELIE LANDED! +${pts}`);
       }
-
-      procRearWheel = makeWheel();
-      procRearWheel.position.set(0, 0.19, 0.52);
-      deckPivot.add(procRearWheel);
-
-      procFrontWheel = makeWheel();
-      procFrontWheel.position.set(0, 0.19, -0.54);
-      handlebarPivot.add(procFrontWheel);
-
-      // Wide Deck + LED Side Strips + Rear Kicktail
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.74), frameMat);
-      deck.position.set(0, 0.21, 0.02);
-      deck.castShadow = true;
-      deckPivot.add(deck);
-
-      const gripTape = new THREE.Mesh(
-        new THREE.BoxGeometry(0.25, 0.01, 0.66),
-        new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.95 })
-      );
-      gripTape.position.set(0, 0.242, 0.02);
-      deckPivot.add(gripTape);
-
-      // Glowing Side LED Strips
-      const ledL = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.025, 0.68), accentMat);
-      ledL.position.set(-0.145, 0.21, 0.02);
-      const ledR = ledL.clone();
-      ledR.position.x = 0.145;
-      deckPivot.add(ledL, ledR);
-
-      // Rear Footrest / Spoiler
-      const kicktail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.18), frameMat);
-      kicktail.position.set(0, 0.28, 0.44);
-      kicktail.rotation.x = 0.42;
-      deckPivot.add(kicktail);
-
-      // Front Neck & Suspension Fork
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.14), frameMat);
-      neck.position.set(0, 0.34, -0.38);
-      neck.rotation.x = -0.35;
-      deckPivot.add(neck);
-
-      // Steering Column / Stem (Dualtron has twin-stem look; KuKirin has aggressive aero stem)
-      handlebarPivot.position.set(0, 0, -0.46);
-      // Offset children back relative to handlebarPivot at z=-0.46
-      procFrontWheel.position.set(0, 0.19, -0.08);
-
-      if (isDualtron) {
-        const stemL = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.86, 12), frameMat);
-        stemL.position.set(-0.045, 0.68, -0.02);
-        stemL.rotation.x = 0.14;
-        const stemR = stemL.clone();
-        stemR.position.x = 0.045;
-        const stemLED = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.72, 0.02), accentMat);
-        stemLED.position.set(0, 0.68, -0.045);
-        stemLED.rotation.x = 0.14;
-        handlebarPivot.add(stemL, stemR, stemLED);
-      } else {
-        const mainStem = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.86, 0.09), frameMat);
-        mainStem.position.set(0, 0.68, -0.02);
-        mainStem.rotation.x = 0.14;
-        const accentStripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.02), accentMat);
-        accentStripe.position.set(0, 0.68, -0.06);
-        accentStripe.rotation.x = 0.14;
-        handlebarPivot.add(mainStem, accentStripe);
-      }
-
-      // Handlebars, Grips, Display & Dual Headlights
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.64, 12), frameMat);
-      bar.rotation.z = Math.PI / 2;
-      bar.position.set(0, 1.09, 0.04);
-      handlebarPivot.add(bar);
-
-      const gripL = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.13, 12), accentMat);
-      gripL.rotation.z = Math.PI / 2;
-      gripL.position.set(-0.27, 1.09, 0.04);
-      const gripR = gripL.clone();
-      gripR.position.x = 0.27;
-      handlebarPivot.add(gripL, gripR);
-
-      // Center EyE / TFT Throttle Display
-      const display = new THREE.Mesh(
-        new THREE.BoxGeometry(0.09, 0.055, 0.03),
-        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.9 })
-      );
-      display.position.set(0, 1.12, 0.02);
-      display.rotation.x = -0.45;
-      handlebarPivot.add(display);
-
-      // Dual LED Headlights
-      const headlightMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 2.0 });
-      const hl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 12), headlightMat);
-      hl1.rotation.x = Math.PI / 2;
-      hl1.position.set(-0.05, 0.42, -0.09);
-      const hl2 = hl1.clone();
-      hl2.position.x = 0.05;
-      handlebarPivot.add(hl1, hl2);
+      state.wheelieAngle = Math.max(0, state.wheelieAngle - 75 * dt);
+      state.wheelieTimer = 0;
+      if (state.wheelieAngle === 0) wheelieBox.style.display = 'none';
     }
 
-    // Build Procedural Articulated Rider (used when male_character_model.glb is absent)
-    function buildProceduralRider() {
-      riderPivot.clear();
-      riderTintMaterials.length = 0;
-
-      const colorObj = RIDER_COLORS[state.selectedColorIndex];
-      const jacketMat = new THREE.MeshStandardMaterial({ color: colorObj.hex, roughness: 0.45, metalness: 0.15 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
-      const helmetMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.6 });
-      const visorMat = new THREE.MeshStandardMaterial({
-        color: colorObj.hex, emissive: colorObj.hex, emissiveIntensity: 0.35, roughness: 0.1, metalness: 0.9
-      });
-      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-
-      riderTintMaterials.push(jacketMat, visorMat);
-
-      // Stance: Left foot forward, right foot back on kicktail
-      const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.64, 6, 12), pantsMat);
-      legL.position.set(-0.07, 0.64, -0.12);
-      legL.rotation.x = 0.12;
-      legL.castShadow = true;
-
-      const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.64, 6, 12), pantsMat);
-      legR.position.set(0.07, 0.66, 0.24);
-      legR.rotation.x = -0.22;
-      legR.castShadow = true;
-
-      const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.24), shoeMat);
-      shoeL.position.set(-0.07, 0.28, -0.15);
-      const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.24), shoeMat);
-      shoeR.position.set(0.07, 0.31, 0.32);
-
-      // Torso (Hoodie / Riding Jacket)
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.44, 8, 16), jacketMat);
-      torso.position.set(0, 1.24, 0.04);
-      torso.rotation.x = 0.22;
-      torso.castShadow = true;
-
-      // Backpack
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.13), helmetMat);
-      pack.position.set(0, 1.27, 0.19);
-      pack.rotation.x = 0.22;
-      pack.castShadow = true;
-
-      // Arms reaching forward to handlebars
-      const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.48, 6, 10), jacketMat);
-      armL.position.set(-0.22, 1.26, -0.18);
-      armL.rotation.x = 0.95;
-      armL.rotation.z = -0.12;
-
-      const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.48, 6, 10), jacketMat);
-      armR.position.set(0.22, 1.26, -0.18);
-      armR.rotation.x = 0.95;
-      armR.rotation.z = 0.12;
-
-      // Full-Face Skate/MTB Helmet
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 16), helmetMat);
-      head.position.set(0, 1.63, -0.06);
-      head.castShadow = true;
-
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.085, 0.12), visorMat);
-      visor.position.set(0, 1.63, -0.14);
-
-      riderPivot.add(legL, legR, shoeL, shoeR, torso, pack, armL, armR, head, visor);
-    }
-
-    // Apply selected color to either loaded GLB rider materials or procedural rider
-    function applyRiderColor(index) {
-      state.selectedColorIndex = index;
-      const colorObj = RIDER_COLORS[index];
-      document.getElementById('selected-color-name').textContent = colorObj.name;
-
-      riderTintMaterials.forEach((mat) => {
-        mat.color.setHex(colorObj.hex);
-        if (mat.emissive && mat.emissiveIntensity > 0) {
-          mat.emissive.setHex(colorObj.hex);
-        }
-      });
-
-      if (loadedAssets.riderGLB) {
-        loadedAssets.riderGLB.traverse((child) => {
-          if (child.isMesh && child.material) {
-            const mats = Array.isArray(child.material) ? child.material : [child.material];
-            mats.forEach((m) => {
-              // Tint outfit/body materials without ruining pure skin or dark tires if named
-              const n = (m.name || child.name || '').toLowerCase();
-              if (!n.includes('skin') && !n.includes('face') && !n.includes('eye')) {
-                m.color.setHex(colorObj.hex);
-              }
-            });
-          }
-        });
-      }
-    }
-
-    // Refresh active scooter mesh (GLB if loaded, else Procedural)
-    function refreshScooterMesh() {
-      const type = state.selectedScooter;
-      document.getElementById('hud-scooter-label').textContent = SCOOTER_SPECS[type].name;
-
-      const customGLB = type === 'dualtron' ? loadedAssets.dualtronGLB : loadedAssets.kukirinGLB;
-      if (customGLB) {
-        deckPivot.clear();
-        handlebarPivot.clear();
-        handlebarPivot.position.set(0, 0, -0.46);
-        const clone = customGLB.clone(true);
-        deckPivot.add(clone);
-      } else {
-        buildProceduralScooter(type);
-      }
-    }
-
-    function refreshRiderMesh() {
-      if (loadedAssets.riderGLB) {
-        riderPivot.clear();
-        const clone = loadedAssets.riderGLB.clone(true);
-        clone.position.set(0, 0.24, 0.04);
-        riderPivot.add(clone);
-        applyRiderColor(state.selectedColorIndex);
-      } else {
-        buildProceduralRider();
-      }
-    }
-
-    // Initialize default procedural meshes immediately
-    buildProceduralScooter('dualtron');
-    buildProceduralRider();
-
-    // Attempt to load user's .glb files from ./models/
-    const gltfLoader = new GLTFLoader();
-    function updateModelStatusUI() {
-      const dot = document.getElementById('model-status-dot');
-      const txt = document.getElementById('model-status-text');
-      if (loadedAssets.customLoadedCount > 0) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-        txt.textContent = `Custom GLB Models Active (${loadedAssets.customLoadedCount}/3)`;
-      } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
-        txt.textContent = 'Built-in 3D Models Active (Place .glb in /models/)';
-      }
-    }
-
-    function tryLoadCustomGLBs() {
-      gltfLoader.load(
-        './models/male_character_model.glb',
-        (gltf) => {
-          loadedAssets.riderGLB = normalizeGLB(gltf.scene, 1.55, Math.PI);
-          loadedAssets.customLoadedCount++;
-          updateModelStatusUI();
-          refreshRiderMesh();
-        },
-        undefined,
-        () => { updateModelStatusUI(); }
-      );
-
-      gltfLoader.load(
-        './models/dualtron_thunder_3.glb',
-        (gltf) => {
-          loadedAssets.dualtronGLB = normalizeGLB(gltf.scene, 1.18, Math.PI);
-          loadedAssets.customLoadedCount++;
-          updateModelStatusUI();
-          if (state.selectedScooter === 'dualtron') refreshScooterMesh();
-        },
-        undefined,
-        () => { updateModelStatusUI(); }
-      );
-
-      gltfLoader.load(
-        './models/KuKirin_G4_1to1.glb',
-        (gltf) => {
-          loadedAssets.kukirinGLB = normalizeGLB(gltf.scene, 1.15, Math.PI);
-          loadedAssets.customLoadedCount++;
-          updateModelStatusUI();
-          if (state.selectedScooter === 'kukirin') refreshScooterMesh();
-        },
-        undefined,
-        () => { updateModelStatusUI(); }
-      );
-    }
-    tryLoadCustomGLBs();
-
-    // =========================================================================
-    // 4. INFINITE WORLD GENERATION: ROADS, TURNS, 2-WAY FORKS, BUILDINGS & TREES
-    // =========================================================================
-    const ROAD_WIDTH = 13.0;
-    const SIDEWALK_WIDTH = 3.2;
-    const SEGMENT_LEN = 22.0;
-
-    // Shared Materials for Urban Environment
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.85, metalness: 0.05 });
-    const laneLineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-    const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 });
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
-    const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 });
-    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
-
-    // Building Wall & Window Materials
-    const buildingColors = [0x334155, 0x475569, 0x3f3f46, 0x52525b, 0x374151, 0x4b5563, 0x57534e];
-    const windowGlowMat = new THREE.MeshStandardMaterial({
-      color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.35, roughness: 0.2
-    });
-    const warmWindowMat = new THREE.MeshStandardMaterial({
-      color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.4, roughness: 0.2
-    });
-
-    /**
-     * Road Graph Node / Segment Structure:
-     * Each segment starts at `startPos` with `startHeading`, curves by `turnAngle`,
-     * and ends at `endPos` with `endHeading`.
-     * For a 2-way Fork (`isFork: true`), two child branches sprout at -0.36 rad (Left) and +0.36 rad (Right)!
-     */
-    let activeSegments = [];
-    let nextSegmentId = 1;
-    let segmentsSinceFork = 0;
-
-    function createBuildingMesh(width, height, depth) {
-      const group = new THREE.Group();
-      const wallColor = buildingColors[Math.floor(Math.random() * buildingColors.length)];
-      const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.75 });
-
-      const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), wallMat);
-      body.position.y = height / 2;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      group.add(body);
-
-      // Roof trim
-      const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.4, 0.5, depth + 0.4),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
-      );
-      roof.position.y = height + 0.25;
-      group.add(roof);
-
-      // Illuminated Windows Grid on front/sides
-      const rows = Math.max(2, Math.floor(height / 3.4));
-      const cols = Math.max(2, Math.floor(width / 2.6));
-      const winGeo = new THREE.PlaneGeometry(1.1, 1.5);
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const mat = Math.random() > 0.35 ? windowGlowMat : warmWindowMat;
-          const winF = new THREE.Mesh(winGeo, mat);
-          const wx = -width / 2 + (c + 0.5) * (width / cols);
-          const wy = 2.4 + r * 3.1;
-          if (wy < height - 1.2) {
-            winF.position.set(wx, wy, depth / 2 + 0.03);
-            group.add(winF);
-
-            const winB = winF.clone();
-            winB.rotation.y = Math.PI;
-            winB.position.z = -depth / 2 - 0.03;
-            group.add(winB);
-          }
-        }
-      }
-      return group;
-    }
-
-    function createStreetlightAndTree(sideSign) {
-      const group = new THREE.Group();
-      // Streetlight Pole
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 6.2, 8), poleMat);
-      pole.position.set(0, 3.1, 0);
-      pole.castShadow = true;
-      group.add(pole);
-
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.08), poleMat);
-      arm.position.set(-sideSign * 0.85, 6.1, 0);
-      group.add(arm);
-
-      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.22), lampGlowMat);
-      bulb.position.set(-sideSign * 1.55, 6.04, 0);
-      group.add(bulb);
-
-      // Stylized Urban Tree nearby
-      const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.2, 7), trunkMat);
-      trunk.position.y = 1.1;
-      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 1), foliageMat);
-      crown.position.y = 2.9;
-      crown.castShadow = true;
-      tree.add(trunk, crown);
-      tree.position.set(sideSign * 0.4, 0, 5.5);
-      group.add(tree);
-
-      return group;
-    }
-
-    function createRoadSegment(startPos, startHeading, turnAngle, isForkBranch = false, branchDir = 0) {
-      const group = new THREE.Group();
-      const midHeading = startHeading + turnAngle * 0.5;
-      const endHeading = startHeading + turnAngle;
-
-      // Compute endPos using arc integration
-      const forward = new THREE.Vector3(-Math.sin(midHeading), 0, -Math.cos(midHeading));
-      const endPos = startPos.clone().addScaledVector(forward, SEGMENT_LEN);
-      const midPos = startPos.clone().lerp(endPos, 0.5);
-
-      group.position.copy(midPos);
-      group.rotation.y = midHeading;
-
-      // Slight overlap (+1.2m) eliminates gaps at bends and forks
-      const meshLen = SEGMENT_LEN + 1.4;
-
-      // Asphalt Road Surface
-      const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.12, meshLen), roadMat);
-      roadMesh.position.y = -0.05;
-      roadMesh.receiveShadow = true;
-      group.add(roadMesh);
-
-      // Double Yellow Center Line
-      const centerLineL = new THREE.Mesh(new THREE.PlaneGeometry(0.14, meshLen), yellowLineMat);
-      centerLineL.rotation.x = -Math.PI / 2;
-      centerLineL.position.set(-0.16, 0.015, 0);
-      const centerLineR = centerLineL.clone();
-      centerLineR.position.x = 0.16;
-      group.add(centerLineL, centerLineR);
-
-      // Dashed White Lane Dividers
-      for (let z = -SEGMENT_LEN / 2 + 2.5; z < SEGMENT_LEN / 2; z += 5.5) {
-        const dashL = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 2.4), laneLineMat);
-        dashL.rotation.x = -Math.PI / 2;
-        dashL.position.set(-ROAD_WIDTH * 0.25, 0.015, z);
-        const dashR = dashL.clone();
-        dashR.position.x = ROAD_WIDTH * 0.25;
-        group.add(dashL, dashR);
-      }
-
-      // Left & Right Sidewalks + Curbs (Omit inner curb on fork entries so branches blend smoothly)
-      [-1, 1].forEach((side) => {
-        if (isForkBranch && side === -branchDir) return; // Keep inner fork throat open!
-
-        const curb = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, meshLen), curbMat);
-        curb.position.set(side * (ROAD_WIDTH / 2 + 0.15), 0.06, 0);
-        curb.receiveShadow = true;
-        group.add(curb);
-
-        const walk = new THREE.Mesh(new THREE.BoxGeometry(SIDEWALK_WIDTH, 0.18, meshLen), sidewalkMat);
-        walk.position.set(side * (ROAD_WIDTH / 2 + 0.3 + SIDEWALK_WIDTH / 2), 0.04, 0);
-        walk.receiveShadow = true;
-        group.add(walk);
-
-        // Streetlights & Trees
-        const prop = createStreetlightAndTree(side);
-        prop.position.set(side * (ROAD_WIDTH / 2 + 0.8), 0.12, 0);
-        group.add(prop);
-
-        // Realistic Houses / Multi-story Buildings lining the sidewalk
-        if (!isForkBranch || side === branchDir) {
-          const bWidth = 9 + Math.random() * 5;
-          const bDepth = 13 + Math.random() * 4;
-          const bHeight = 8 + Math.random() * 18;
-          const building = createBuildingMesh(bWidth, bHeight, bDepth);
-          building.position.set(side * (ROAD_WIDTH / 2 + SIDEWALK_WIDTH + 1.4 + bWidth / 2), 0, 0);
-          building.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
-          group.add(building);
-        }
-      });
-
-      // If this segment leads into a 2-way fork, place a glowing overhead Split Sign!
-      if (isForkBranch && branchDir === -1) {
-        const signPost = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4.5, 8), poleMat);
-        signPost.position.set(ROAD_WIDTH * 0.55, 2.25, SEGMENT_LEN * 0.35);
-        const signBoard = new THREE.Mesh(
-          new THREE.BoxGeometry(2.4, 1.1, 0.15),
-          new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.7 })
-        );
-        signBoard.position.set(0, 1.8, 0);
-        signPost.add(signBoard);
-        group.add(signPost);
-      }
-
-      scene.add(group);
-
-      return {
-        id: nextSegmentId++,
-        startPos: startPos.clone(),
-        endPos,
-        midPos,
-        startHeading,
-        midHeading,
-        endHeading,
-        mesh: group,
-        childrenSpawned: false,
-        isForkStart: isForkBranch
-      };
-    }
-
-    function expandRoadNetwork(seg) {
-      if (seg.childrenSpawned) return;
-      seg.childrenSpawned = true;
-      segmentsSinceFork++;
-
-      // Decide if we generate a 2-Way Fork (every ~7-9 segments) or a curved/straight segment
-      if (segmentsSinceFork >= 8 && Math.random() < 0.45) {
-        segmentsSinceFork = 0;
-        // Spawn Left Branch & Right Branch!
-        const leftBranch = createRoadSegment(seg.endPos, seg.endHeading, 0.34, true, -1);
-        const rightBranch = createRoadSegment(seg.endPos, seg.endHeading, -0.34, true, 1);
-        activeSegments.push(leftBranch, rightBranch);
-      } else {
-        // Smooth organic road bends (-0.18 to +0.18 rad per 22m segment)
-        const bend = (Math.random() - 0.5) * 0.34;
-        const nextSeg = createRoadSegment(seg.endPos, seg.endHeading, bend, false, 0);
-        activeSegments.push(nextSeg);
+    if (state.wheelieAngle > 0) {
+      state.wheelieTimer += dt;
+      document.getElementById('wheelie-deg').textContent = Math.round(state.wheelieAngle);
+      document.getElementById('wheelie-fill').style.width = `${Math.min(100, (state.wheelieAngle / 75) * 100)}%`;
+      if (state.wheelieAngle >= 75) {
+        triggerCrash('LOOPED OUT ON WHEELIE!');
       }
     }
 
-    function resetWorld() {
-      activeSegments.forEach((s) => scene.remove(s.mesh));
-      activeSegments = [];
-      segmentsSinceFork = 0;
+    // Airborne & Stunt Physics
+    if (state.airborne) {
+      state.yOffset += state.vy * dt;
+      state.vy -= 19.5 * dt;
 
-      // Build initial straight runway + 10 ahead segments
-      let currPos = new THREE.Vector3(0, 0, 15);
-      let currHeading = 0;
-      for (let i = 0; i < 12; i++) {
-        const bend = i < 3 ? 0 : (Math.random() - 0.5) * 0.28;
-        const seg = createRoadSegment(currPos, currHeading, bend, false, 0);
-        seg.childrenSpawned = i < 11;
-        activeSegments.push(seg);
-        currPos = seg.endPos;
-        currHeading = seg.endHeading;
-      }
-    }
+      if (state.activeTrick) {
+        state.trickProgress += dt * 2.1;
+        if (state.activeTrick === 'TAILWHIP') stuntGroup.rotation.y = state.trickProgress * Math.PI * 2;
+        else if (state.activeTrick === 'BARSPIN') stuntGroup.rotation.z = Math.sin(state.trickProgress * Math.PI) * 0.55;
+        else if (state.activeTrick === '360 SPIN') playerRoot.rotation.y = state.trickProgress * Math.PI * 2;
+        else if (state.activeTrick === 'SUPERMAN') stuntGroup.rotation.x = Math.sin(state.trickProgress * Math.PI) * 0.65;
 
-    // =========================================================================
-    // 5. REALISTIC TRAFFIC SYSTEM (SEDANS, SUVs, VANS)
-    // =========================================================================
-    const trafficCars = [];
-    const CAR_COLORS = [0xdc2626, 0x2563eb, 0xe2e8f0, 0x18181b, 0x059669, 0xd97706, 0x64748b];
-
-    function buildRealisticCarMesh(type) {
-      const car = new THREE.Group();
-      const bodyColor = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
-      const paintMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.65, roughness: 0.25 });
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1 });
-      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.85 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
-
-      const isSUV = type === 'SUV';
-      const isVan = type === 'VAN';
-      const length = isVan ? 4.8 : isSUV ? 4.5 : 4.3;
-      const width = isVan ? 2.0 : 1.88;
-      const lowerH = isVan ? 0.85 : isSUV ? 0.72 : 0.56;
-
-      // Lower Chassis
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(width, lowerH, length), paintMat);
-      chassis.position.y = 0.36 + lowerH / 2;
-      chassis.castShadow = true;
-      chassis.receiveShadow = true;
-      car.add(chassis);
-
-      // Cabin
-      const cabinLen = isVan ? length * 0.78 : isSUV ? length * 0.64 : length * 0.52;
-      const cabinH = isVan ? 0.78 : isSUV ? 0.62 : 0.52;
-      const cabinZ = isVan ? 0.15 : isSUV ? 0.25 : 0.18;
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, cabinH, cabinLen), glassMat);
-      cabin.position.set(0, 0.36 + lowerH + cabinH / 2 - 0.03, cabinZ);
-      cabin.castShadow = true;
-      car.add(cabin);
-
-      // Roof panel
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(width * 0.82, 0.06, cabinLen * 0.92), paintMat);
-      roof.position.set(0, 0.36 + lowerH + cabinH - 0.01, cabinZ);
-      car.add(roof);
-
-      // Headlights (Front = -Z)
-      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-      [-1, 1].forEach((side) => {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), hlMat);
-        hl.position.set(side * (width * 0.34), 0.66, -length / 2 - 0.01);
-        car.add(hl);
-      });
-
-      // Taillights (Rear = +Z)
-      const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      [-1, 1].forEach((side) => {
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), tlMat);
-        tl.position.set(side * (width * 0.34), 0.72, length / 2 + 0.01);
-        car.add(tl);
-      });
-
-      // 4 Wheels
-      const wheels = [];
-      const wheelPositions = [
-        [-width / 2 - 0.02, 0.36, -length * 0.31],
-        [ width / 2 + 0.02, 0.36, -length * 0.31],
-        [-width / 2 - 0.02, 0.36,  length * 0.31],
-        [ width / 2 + 0.02, 0.36,  length * 0.31]
-      ];
-      wheelPositions.forEach(([wx, wy, wz]) => {
-        const wg = new THREE.Group();
-        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 16), wheelMat);
-        tire.rotation.z = Math.PI / 2;
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.25, 12), rimMat);
-        rim.rotation.z = Math.PI / 2;
-        wg.add(tire, rim);
-        wg.position.set(wx, wy, wz);
-        car.add(wg);
-        wheels.push(wg);
-      });
-
-      return { mesh: car, wheels, length, width };
-    }
-
-    function clearTraffic() {
-      trafficCars.forEach((c) => scene.remove(c.mesh));
-      trafficCars.length = 0;
-    }
-
-    function spawnTrafficCar() {
-      if (trafficCars.length >= 16 || activeSegments.length === 0) return;
-
-      // Pick a road segment 60m to 150m ahead of the player
-      const candidates = activeSegments.filter((seg) => {
-        const dist = seg.midPos.distanceTo(state.pos);
-        return dist > 65 && dist < 155;
-      });
-      if (candidates.length === 0) return;
-
-      const seg = candidates[Math.floor(Math.random() * candidates.length)];
-      // Lanes: Right-hand lanes (+2.2m, +4.6m) move forward with traffic; Left lanes (-2.2m, -4.6m) move oncoming
-      const laneChoices = [2.2, 4.5, -2.2, -4.5];
-      const laneOffset = laneChoices[Math.floor(Math.random() * laneChoices.length)];
-      const isSameDirection = laneOffset > 0;
-
-      const rightVec = new THREE.Vector3(Math.cos(seg.midHeading), 0, -Math.sin(seg.midHeading));
-      const spawnPos = seg.midPos.clone().addScaledVector(rightVec, laneOffset);
-
-      // Avoid spawning on top of another car
-      for (const other of trafficCars) {
-        if (other.pos.distanceTo(spawnPos) < 14) return;
-      }
-
-      const types = ['SEDAN', 'SUV', 'VAN'];
-      const carData = buildRealisticCarMesh(types[Math.floor(Math.random() * types.length)]);
-      carData.mesh.position.copy(spawnPos);
-      const carHeading = isSameDirection ? seg.midHeading : seg.midHeading + Math.PI;
-      carData.mesh.rotation.y = carHeading;
-      scene.add(carData.mesh);
-
-      trafficCars.push({
-        ...carData,
-        pos: spawnPos,
-        heading: carHeading,
-        laneOffset,
-        isSameDirection,
-        speed: 9.5 + Math.random() * 5.5 // ~34 to 54 km/h
-      });
-    }
-
-    function updateTraffic(dt) {
-      if (Math.random() < 0.08) spawnTrafficCar();
-
-      for (let i = trafficCars.length - 1; i >= 0; i--) {
-        const car = trafficCars[i];
-
-        // Find nearest road segment to follow road curves smoothly
-        let nearestSeg = null;
-        let minDist = Infinity;
-        for (const seg of activeSegments) {
-          const d = seg.midPos.distanceToSquared(car.pos);
-          if (d < minDist) {
-            minDist = d;
-            nearestSeg = seg;
-          }
-        }
-
-        if (!nearestSeg || car.pos.distanceTo(state.pos) > 190) {
-          scene.remove(car.mesh);
-          trafficCars.splice(i, 1);
-          continue;
-        }
-
-        // Target lane position on the nearest segment
-        const targetHeading = car.isSameDirection ? nearestSeg.midHeading : nearestSeg.midHeading + Math.PI;
-        const rightVec = new THREE.Vector3(Math.cos(nearestSeg.midHeading), 0, -Math.sin(nearestSeg.midHeading));
-        const laneCenter = nearestSeg.midPos.clone().addScaledVector(rightVec, car.laneOffset);
-        const toLane = laneCenter.sub(car.pos);
-        const lateralCorrection = toLane.dot(new THREE.Vector3(Math.cos(targetHeading), 0, -Math.sin(targetHeading)));
-
-        // Smoothly steer toward target heading & lane center
-        let angleDiff = targetHeading - car.heading;
-        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-        car.heading += angleDiff * Math.min(1, dt * 4.5) - lateralCorrection * 0.08 * dt;
-
-        const fwd = new THREE.Vector3(-Math.sin(car.heading), 0, -Math.cos(car.heading));
-        car.pos.addScaledVector(fwd, car.speed * dt);
-        car.mesh.position.copy(car.pos);
-        car.mesh.rotation.y = car.heading;
-
-        // Spin car wheels
-        car.wheels.forEach((w) => { w.rotation.x -= (car.speed / 0.36) * dt; });
-
-        // Collision check against player scooter
-        if (state.mode === 'PLAYING' && state.wipeoutTimer <= 0) {
-          const dx = car.pos.x - state.pos.x;
-          const dz = car.pos.z - state.pos.z;
-          const dist = Math.hypot(dx, dz);
-          if (dist < 2.25 && state.jumpY < 1.25) {
-            triggerWipeout('TRAFFIC COLLISION!');
-          }
-        }
-      }
-    }
-
-    // =========================================================================
-    // 6. REALISTIC SCOOTER PHYSICS, WHEELIES, STUNTS & 180° CAMERA
-    // =========================================================================
-    const trickBanner = document.getElementById('trick-banner');
-    const trickNameEl = document.getElementById('trick-name');
-    const trickPointsEl = document.getElementById('trick-points');
-    const trickMultEl = document.getElementById('trick-mult');
-    const wheelieMeterBox = document.getElementById('wheelie-meter-box');
-    const wheelieNeedle = document.getElementById('wheelie-needle');
-    const wipeoutBanner = document.getElementById('wipeout-banner');
-
-    function showTrickPopup(title, points, mult) {
-      trickBanner.classList.remove('hidden', 'trick-pop');
-      void trickBanner.offsetWidth; // Reflow to retrigger pop animation
-      trickBanner.classList.add('trick-pop');
-      trickNameEl.textContent = title;
-      trickPointsEl.textContent = `+${Math.round(points)}`;
-      trickMultEl.textContent = `x${mult.toFixed(1)}`;
-    }
-
-    function bankCombo() {
-      if (state.comboScore > 0) {
-        const earned = Math.round(state.comboScore * state.comboMult);
-        state.score += earned;
-        if (earned > state.bestCombo) state.bestCombo = earned;
-        showTrickPopup(`LANDED! +${earned} PTS`, earned, state.comboMult);
-        state.comboScore = 0;
-        state.comboMult = 1.0;
-        setTimeout(() => {
-          if (state.comboScore === 0 && !state.isWheelieActive) {
-            trickBanner.classList.add('hidden');
-          }
-        }, 1600);
-      }
-    }
-
-    function triggerWipeout(reason) {
-      state.wipeoutTimer = 1.25;
-      state.speed *= 0.2;
-      state.wheeliePitch = 0;
-      state.wheelieVel = 0;
-      state.isWheelieActive = false;
-      state.activeTrick = null;
-      state.trickProgress = 0;
-      state.comboScore = 0;
-      state.comboMult = 1.0;
-
-      deckPivot.rotation.set(0, 0, 0);
-      handlebarPivot.rotation.set(0, 0, 0);
-      scooterBodyGroup.rotation.set(0, 0, 0);
-      riderPivot.position.set(0, loadedAssets.riderGLB ? 0.24 : 0, loadedAssets.riderGLB ? 0.04 : 0);
-      riderPivot.rotation.set(0, 0, 0);
-
-      trickBanner.classList.add('hidden');
-      wheelieMeterBox.classList.add('hidden');
-
-      document.getElementById('wipeout-title').textContent = reason;
-      wipeoutBanner.classList.remove('hidden');
-      setTimeout(() => wipeoutBanner.classList.add('hidden'), 1500);
-    }
-
-    function triggerJump() {
-      if (state.mode !== 'PLAYING' || !state.isGrounded || state.wipeoutTimer > 0) return;
-      state.isGrounded = false;
-      // Higher bunny hop if popping out of a wheelie!
-      state.jumpVel = state.isWheelieActive ? 6.9 : 5.7;
-      state.tricksLandedInAir = [];
-      if (state.isWheelieActive) {
-        state.comboScore += 150;
-        state.comboMult = Math.min(8.0, state.comboMult + 0.5);
-      }
-    }
-
-    function triggerAirTrick(trickType) {
-      if (state.mode !== 'PLAYING' || state.isGrounded || state.activeTrick || state.wipeoutTimer > 0) return;
-      state.activeTrick = trickType;
-      state.trickProgress = 0;
-    }
-
-    function updateScooterPhysics(dt) {
-      const spec = SCOOTER_SPECS[state.selectedScooter];
-
-      if (state.wipeoutTimer > 0) {
-        state.wipeoutTimer -= dt;
-      }
-
-      // Throttle & Braking
-      const throttle = (state.keys['KeyW'] || state.keys['ArrowUp']) ? 1 : 0;
-      const brake = (state.keys['KeyS'] || state.keys['ArrowDown']) ? 1 : 0;
-      const steerInput =
-        ((state.keys['KeyA'] || state.keys['ArrowLeft']) ? 1 : 0) -
-        ((state.keys['KeyD'] || state.keys['ArrowRight']) ? 1 : 0);
-      const wheelieHold = Boolean(state.keys['KeyE'] || state.keys['ShiftLeft'] || state.keys['ShiftRight']);
-
-      if (state.wipeoutTimer <= 0) {
-        if (throttle) {
-          state.speed += spec.accel * dt;
-        } else if (brake) {
-          state.speed -= spec.brake * dt;
-        } else {
-          // Natural rolling resistance + aerodynamic drag
-          state.speed -= (1.4 + state.speed * 0.08) * dt;
-        }
-      }
-      state.speed = THREE.MathUtils.clamp(state.speed, 0, spec.maxSpeed);
-
-      // Steering & Dynamic Body Lean
-      const speedFactor = THREE.MathUtils.clamp(state.speed / 8.0, 0.25, 1.0);
-      const targetSteer = steerInput * 0.42;
-      state.steerAngle = THREE.MathUtils.lerp(state.steerAngle, targetSteer, Math.min(1, dt * 10));
-
-      if (state.speed > 0.4) {
-        state.heading += steerInput * spec.turnRate * speedFactor * dt;
-      }
-      const targetLean = steerInput * 0.26 * speedFactor;
-      state.leanAngle = THREE.MathUtils.lerp(state.leanAngle, targetLean, Math.min(1, dt * 9));
-
-      // Forward Movement
-      const forwardVec = new THREE.Vector3(-Math.sin(state.heading), 0, -Math.cos(state.heading));
-      const moveStep = state.speed * dt;
-      state.pos.addScaledVector(forwardVec, moveStep);
-      state.distanceMeters += moveStep;
-
-      // Wheelie Balance Physics
-      if (state.isGrounded && state.wipeoutTimer <= 0) {
-        if (wheelieHold && state.speed > 3.5) {
-          state.isWheelieActive = true;
-          // Pull up torque vs gravity pull-back
-          const gravityRestore = Math.sin(state.wheeliePitch) * 0.85;
-          state.wheelieVel += (spec.wheelieTorque - gravityRestore) * dt;
-        } else if (state.isWheelieActive) {
-          // Released wheelie key: gravity lowers front wheel smoothly (tap E to feather balance!)
-          state.wheelieVel -= 2.15 * dt;
-        }
-
-        state.wheeliePitch += state.wheelieVel * dt;
-        state.wheelieVel *= 0.90;
-
-        if (state.wheeliePitch <= 0.01) {
-          state.wheeliePitch = 0;
-          state.wheelieVel = 0;
-          if (state.isWheelieActive) {
-            state.isWheelieActive = false;
-            wheelieMeterBox.classList.add('hidden');
-            bankCombo();
-          }
-        } else if (state.wheeliePitch >= 1.06) {
-          // Looped out backward!
-          triggerWipeout('LOOPED OUT! TOO FAR BACK!');
-        } else if (state.isWheelieActive) {
-          wheelieMeterBox.classList.remove('hidden');
-          const pct = THREE.MathUtils.clamp((state.wheeliePitch / 1.06) * 100, 2, 98);
-          wheelieNeedle.style.left = `${pct}%`;
-
-          // Award continuous wheelie points (extra bonus in Sweet Spot 42%-70%)
-          const inSweetSpot = pct >= 42 && pct <= 70;
-          const rate = inSweetSpot ? 220 : 110;
-          state.comboScore += rate * dt;
-          state.wheelieTime += dt;
-          if (state.wheelieTime > 1.5) {
-            state.comboMult = Math.min(8.0, 1.0 + Math.floor(state.wheelieTime / 1.5) * 0.5);
-          }
-          showTrickPopup(inSweetSpot ? 'BALANCE POINT WHEELIE!' : 'WHEELIE', state.comboScore, state.comboMult);
+        if (state.trickProgress >= 1) {
+          const ptsMap = { 'TAILWHIP': 250, 'BARSPIN': 180, '360 SPIN': 350, 'SUPERMAN': 400 };
+          const pts = ptsMap[state.activeTrick] || 200;
+          state.comboScore += pts;
+          state.comboCount += 1;
+          stuntGroup.rotation.set(0, 0, 0);
+          playerRoot.rotation.y = 0;
+          state.activeTrick = null;
         }
       }
 
-      // Vertical Jump & Gravity Physics
-      if (!state.isGrounded) {
-        state.jumpY += state.jumpVel * dt;
-        state.jumpVel -= 15.8 * dt; // Gravity
-
-        // Progress Active Airborne Stunt
+      if (state.yOffset <= 0) {
+        state.yOffset = 0;
+        state.airborne = false;
+        document.getElementById('trick-pad').style.display = 'none';
         if (state.activeTrick) {
-          state.trickProgress += spec.spinSpeed * dt;
-          const t = Math.min(state.trickProgress / (Math.PI * 2), 1.0);
-
-          if (state.activeTrick === 'TAILWHIP') {
-            deckPivot.rotation.y = t * Math.PI * 2;
-          } else if (state.activeTrick === 'BARSPIN') {
-            handlebarPivot.rotation.y = t * Math.PI * 2;
-          } else if (state.activeTrick === 'SPIN360') {
-            scooterBodyGroup.rotation.y = t * Math.PI * 2;
-          } else if (state.activeTrick === 'SUPERMAN') {
-            // Rider extends horizontally behind handlebars
-            const arc = Math.sin(t * Math.PI);
-            riderPivot.rotation.x = arc * 1.15;
-            riderPivot.position.z = (loadedAssets.riderGLB ? 0.04 : 0) + arc * 0.65;
-            riderPivot.position.y = (loadedAssets.riderGLB ? 0.24 : 0) + arc * 0.35;
-          }
-
-          if (t >= 1.0) {
-            // Completed full stunt rotation in air!
-            const trickLabels = {
-              TAILWHIP: 'TAILWHIP!',
-              BARSPIN: 'BARSPIN!',
-              SPIN360: '360 FULL SPIN!',
-              SUPERMAN: 'SUPERMAN!'
-            };
-            const trickBasePts = { TAILWHIP: 400, BARSPIN: 300, SPIN360: 550, SUPERMAN: 650 };
-            state.comboScore += trickBasePts[state.activeTrick];
-            state.comboMult = Math.min(8.0, state.comboMult + 0.5);
-            state.tricksLandedInAir.push(state.activeTrick);
-            showTrickPopup(trickLabels[state.activeTrick], state.comboScore, state.comboMult);
-
-            // Reset trick sub-pivots cleanly
-            deckPivot.rotation.y = 0;
-            handlebarPivot.rotation.y = 0;
-            scooterBodyGroup.rotation.y = 0;
-            riderPivot.rotation.x = 0;
-            riderPivot.position.set(0, loadedAssets.riderGLB ? 0.24 : 0, loadedAssets.riderGLB ? 0.04 : 0);
-            state.activeTrick = null;
-          }
+          stuntGroup.rotation.set(0, 0, 0);
+          playerRoot.rotation.y = 0;
+          triggerCrash('FAILED STUNT LANDING!');
+        } else if (state.comboScore > 0) {
+          state.score += state.comboScore;
+          showCombo(`⚡ ${state.comboCount}x STUNT COMBO! +${state.comboScore}`);
+          state.comboScore = 0;
+          state.comboCount = 0;
         }
-
-        // Landing Detection
-        if (state.jumpY <= 0) {
-          state.jumpY = 0;
-          state.jumpVel = 0;
-          state.isGrounded = true;
-
-          if (state.activeTrick) {
-            // Landed mid-spin without completing trick -> Wipeout!
-            triggerWipeout('BAIL! FINISH TRICK BEFORE LANDING!');
-          } else if (!state.isWheelieActive) {
-            bankCombo();
-          }
-        }
-      }
-
-      // Check Off-Road / Building Boundary
-      let nearestSeg = null;
-      let minSegDist = Infinity;
-      for (const seg of activeSegments) {
-        const d = seg.midPos.distanceTo(state.pos);
-        if (d < minSegDist) {
-          minSegDist = d;
-          nearestSeg = seg;
-        }
-      }
-
-      if (nearestSeg) {
-        const rightVec = new THREE.Vector3(Math.cos(nearestSeg.midHeading), 0, -Math.sin(nearestSeg.midHeading));
-        const lateralOffset = Math.abs(state.pos.clone().sub(nearestSeg.midPos).dot(rightVec));
-        // If player rides deep into building row (> 9.8m from road center), bounce back & wipeout
-        if (lateralOffset > ROAD_WIDTH / 2 + SIDEWALK_WIDTH + 0.3 && state.wipeoutTimer <= 0) {
-          const sign = Math.sign(state.pos.clone().sub(nearestSeg.midPos).dot(rightVec));
-          state.pos.addScaledVector(rightVec, -sign * 1.4);
-          triggerWipeout('HIT BUILDING WALL!');
-        }
-      }
-
-      // Apply Transforms to 3D Player Rig
-      playerRoot.position.set(state.pos.x, state.jumpY, state.pos.z);
-      playerRoot.rotation.y = state.heading;
-      playerRoot.rotation.z = state.leanAngle;
-      rearAxlePivot.rotation.x = state.wheeliePitch;
-
-      if (!state.activeTrick) {
-        handlebarPivot.rotation.y = state.steerAngle;
-      }
-      if (procFrontWheel && procRearWheel) {
-        procFrontWheel.rotation.x -= (state.speed / 0.19) * dt;
-        procRearWheel.rotation.x -= (state.speed / 0.19) * dt;
-      }
-
-      // Endless World Expansion & Cleanup
-      let nearFork = false;
-      for (let i = activeSegments.length - 1; i >= 0; i--) {
-        const seg = activeSegments[i];
-        const distToEnd = seg.endPos.distanceTo(state.pos);
-        if (distToEnd < 135) {
-          expandRoadNetwork(seg);
-        }
-        if (seg.isForkStart && seg.startPos.distanceTo(state.pos) < 55) {
-          nearFork = true;
-        }
-
-        // Despawn segments far behind player
-        const toSeg = seg.midPos.clone().sub(state.pos);
-        const forwardDot = toSeg.dot(forwardVec);
-        if (forwardDot < -55 && toSeg.length() > 65) {
-          scene.remove(seg.mesh);
-          activeSegments.splice(i, 1);
-        }
-      }
-
-      const forkBanner = document.getElementById('fork-banner');
-      if (nearFork) {
-        forkBanner.classList.remove('hidden');
-        forkBanner.classList.add('flex');
-      } else {
-        forkBanner.classList.add('hidden');
-        forkBanner.classList.remove('flex');
       }
     }
 
-    // =========================================================================
-    // 7. CAMERA CONTROLLER (MENU SHOWCASE + STRICT 180° FORWARD HEAD-LOOK)
-    // =========================================================================
-    let menuOrbitAngle = 0.55;
-
-    function updateCamera(dt) {
-      if (state.mode === 'MENU') {
-        // Showcase rotating camera around rider & selected scooter
-        menuOrbitAngle += dt * 0.45;
-        const radius = 2.75;
-        const camX = state.pos.x + Math.sin(menuOrbitAngle) * radius;
-        const camZ = state.pos.z + Math.cos(menuOrbitAngle) * radius;
-        camera.position.lerp(new THREE.Vector3(camX, 1.35, camZ), Math.min(1, dt * 6));
-        camera.lookAt(state.pos.x, 0.95, state.pos.z - 0.1);
-        return;
-      }
-
-      // Smooth spring-back of head-look when user isn't dragging mouse
-      if (!state.isDraggingLook) {
-        state.lookYaw = THREE.MathUtils.lerp(state.lookYaw, 0, Math.min(1, dt * 4.5));
-        state.lookPitch = THREE.MathUtils.lerp(state.lookPitch, 0, Math.min(1, dt * 4.5));
-      }
-
-      // STRICT 180-DEGREE CLAMP: -90° (-PI/2) left to +90° (+PI/2) right ONLY. Never backward!
-      state.lookYaw = THREE.MathUtils.clamp(state.lookYaw, -Math.PI / 2, Math.PI / 2);
-      state.lookPitch = THREE.MathUtils.clamp(state.lookPitch, -0.35, 0.42);
-
-      // Hide rider mesh in First-Person POV so helmet doesn't clip camera lens; show handlebars & front wheel!
-      riderPivot.visible = state.cameraView === 'CHASE';
-
-      const totalYaw = state.heading + state.lookYaw;
-      const forwardLook = new THREE.Vector3(
-        -Math.sin(totalYaw) * Math.cos(state.lookPitch),
-        Math.sin(state.lookPitch) - 0.12,
-        -Math.cos(totalYaw) * Math.cos(state.lookPitch)
-      );
-
-      if (state.cameraView === 'POV') {
-        // Rider Eye-Level First-Person POV (sees handlebars, stem, wheelie tilt, and 180° left/right road)
-        const eyeLocal = new THREE.Vector3(0, 1.62, 0.05);
-        eyeLocal.applyAxisAngle(new THREE.Vector3(1, 0, 0), state.wheeliePitch * 0.65);
-        eyeLocal.applyAxisAngle(new THREE.Vector3(0, 0, 1), state.leanAngle);
-        eyeLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), state.heading);
-
-        const targetCamPos = state.pos.clone().add(eyeLocal);
-        targetCamPos.y += state.jumpY;
-
-        camera.position.lerp(targetCamPos, Math.min(1, dt * 22));
-        camera.lookAt(camera.position.clone().addScaledVector(forwardLook, 12));
-      } else {
-        // Close Over-the-Shoulder Chase View (still strictly obeys 180° forward look limit!)
-        const backVec = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
-        const targetCamPos = state.pos.clone()
-          .addScaledVector(backVec, 2.65)
-          .add(new THREE.Vector3(0, 1.72 + state.jumpY * 0.7, 0));
-
-        camera.position.lerp(targetCamPos, Math.min(1, dt * 14));
-        camera.lookAt(camera.position.clone().addScaledVector(forwardLook, 12));
-      }
-
-      // Keep directional shadow frustum centered on player
-      dirLight.position.set(state.pos.x + 35, 65, state.pos.z + 25);
-      dirLight.target.position.copy(state.pos);
+    // Update Audio Pitch
+    if (motorOsc && motorGain && audioCtx) {
+      const ratio = state.speed / maxSpeed;
+      motorOsc.frequency.setTargetAtTime(65 + ratio * 290, audioCtx.currentTime, 0.05);
+      motorGain.gain.setTargetAtTime(0.015 + ratio * 0.055, audioCtx.currentTime, 0.05);
     }
+  }
 
-    // =========================================================================
-    // 8. INPUT HANDLERS (KEYBOARD, 180° MOUSE LOOK & TOUCH)
-    // =========================================================================
-    window.addEventListener('keydown', (e) => {
-      state.keys[e.code] = true;
+  // Position Road Segments & Check Fork
+  const baseSeg = Math.floor(state.roadS / SEG_LEN);
+  const forkNow = getForkSpread(state.roadS);
+  const forkAhead = getForkSpread(state.roadS + 55);
+  document.getElementById('fork-banner').style.display = (forkAhead > 2 && forkNow < 2) ? 'block' : 'none';
 
-      if (state.mode === 'PLAYING') {
-        if (e.code === 'Space') {
-          e.preventDefault();
-          triggerJump();
-        } else if (e.code === 'Digit1' || e.code === 'KeyJ') {
-          triggerAirTrick('TAILWHIP');
-        } else if (e.code === 'Digit2' || e.code === 'KeyK') {
-          triggerAirTrick('BARSPIN');
-        } else if (e.code === 'Digit3' || e.code === 'KeyL') {
-          triggerAirTrick('SPIN360');
-        } else if (e.code === 'Digit4' || e.code === 'KeyI') {
-          triggerAirTrick('SUPERMAN');
-        } else if (e.code === 'KeyC') {
-          toggleCameraView();
-        } else if (e.code === 'Escape') {
-          enterMenuMode();
-        }
-      }
-    });
+  if (forkNow > 1.5) {
+    state.activeBranch = state.lateral < 0 ? -1 : 1;
+  } else {
+    state.activeBranch = 0;
+  }
 
-    window.addEventListener('keyup', (e) => {
-      state.keys[e.code] = false;
-    });
+  for (let i = 0; i < VISIBLE_SEGS; i++) {
+    const segObj = segments[i];
+    const worldIdx = baseSeg + i - 4;
+    const sPos = worldIdx * SEG_LEN;
+    const zRel = -(sPos - state.roadS);
+    const xCenter = getRoadCenterX(sPos);
+    const spread = getForkSpread(sPos);
 
-    // Mouse / Touch Drag for 180-Degree Head-Look
-    canvas.addEventListener('pointerdown', (e) => {
-      state.isDraggingLook = true;
-      state.lastPointerX = e.clientX;
-      state.lastPointerY = e.clientY;
-    });
+    segObj.g.position.set(xCenter, 0, zRel);
+    segObj.dash.visible = (worldIdx % 2 === 0);
 
-    window.addEventListener('pointermove', (e) => {
-      if (!state.isDraggingLook) return;
-      const dx = e.clientX - state.lastPointerX;
-      const dy = e.clientY - state.lastPointerY;
-      state.lastPointerX = e.clientX;
-      state.lastPointerY = e.clientY;
-
-      if (state.mode === 'MENU') {
-        menuOrbitAngle -= dx * 0.008;
-      } else {
-        // Rotate head left/right within [-90°, +90°]
-        state.lookYaw = THREE.MathUtils.clamp(state.lookYaw - dx * 0.0045, -Math.PI / 2, Math.PI / 2);
-        state.lookPitch = THREE.MathUtils.clamp(state.lookPitch - dy * 0.003, -0.35, 0.42);
-      }
-    });
-
-    window.addEventListener('pointerup', () => {
-      state.isDraggingLook = false;
-    });
-
-    // Q / E-Look shortcuts: Q = Quick Glance Left, R = Quick Glance Right
-    window.addEventListener('keydown', (e) => {
-      if (state.mode !== 'PLAYING') return;
-      if (e.code === 'KeyQ') {
-        state.isDraggingLook = true;
-        state.lookYaw = Math.PI / 2; // 90 deg Left
-      } else if (e.code === 'KeyR') {
-        state.isDraggingLook = true;
-        state.lookYaw = -Math.PI / 2; // 90 deg Right
-      }
-    });
-    window.addEventListener('keyup', (e) => {
-      if (e.code === 'KeyQ' || e.code === 'KeyR') {
-        state.isDraggingLook = false;
-      }
-    });
-
-    // Mobile Touch Buttons Binding
-    function bindHoldBtn(id, keyCode) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); state.keys[keyCode] = true; });
-      el.addEventListener('pointerup', (e) => { e.preventDefault(); state.keys[keyCode] = false; });
-      el.addEventListener('pointerleave', () => { state.keys[keyCode] = false; });
+    if (spread > 0.2) {
+      segObj.roadR.visible = true;
+      segObj.roadL.position.x = -spread * 0.5;
+      segObj.roadR.position.x = spread * 0.5;
+      segObj.dash.position.x = -spread * 0.5;
+      segObj.edgeL.position.x = -spread * 0.5 - ROAD_WIDTH * 0.46;
+      segObj.edgeR.position.x = spread * 0.5 + ROAD_WIDTH * 0.46;
+      segObj.bLeft.position.x = -spread * 0.5 - 16;
+      segObj.bRight.position.x = spread * 0.5 + 16;
+    } else {
+      segObj.roadR.visible = false;
+      segObj.roadL.position.x = 0;
+      segObj.dash.position.x = 0;
+      segObj.edgeL.position.x = -ROAD_WIDTH * 0.46;
+      segObj.edgeR.position.x = ROAD_WIDTH * 0.46;
+      segObj.bLeft.position.x = -16;
+      segObj.bRight.position.x = 16;
     }
-    bindHoldBtn('touch-left', 'KeyA');
-    bindHoldBtn('touch-right', 'KeyD');
-    bindHoldBtn('touch-gas', 'KeyW');
-    bindHoldBtn('touch-brake', 'KeyS');
-    bindHoldBtn('touch-wheelie', 'KeyE');
+  }
 
-    const touchJumpBtn = document.getElementById('touch-jump');
-    if (touchJumpBtn) {
-      touchJumpBtn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (state.isGrounded) {
-          triggerJump();
-        } else {
-          const tricks = ['TAILWHIP', 'BARSPIN', 'SPIN360', 'SUPERMAN'];
-          triggerAirTrick(tricks[Math.floor(Math.random() * tricks.length)]);
-        }
-      });
+  // Player World Position
+  const playerRoadX = getRoadCenterX(state.roadS);
+  const branchOffset = state.activeBranch * (forkNow * 0.5);
+  const localLaneX = state.lateral * (ROAD_WIDTH * 0.42);
+  const playerX = playerRoadX + branchOffset + localLaneX;
+
+  playerRoot.position.set(playerX, state.yOffset, 0);
+  pitchGroup.rotation.x = THREE.MathUtils.degToRad(state.wheelieAngle);
+  stuntGroup.rotation.z = -(state.steerInput !== 0 ? state.steerInput : btnSteerDir) * 0.22;
+
+  // Update Traffic & Collision Detection
+  trafficCars.forEach(car => {
+    car.s += car.speed * dt;
+    if (car.s < state.roadS - 25) {
+      car.s = state.roadS + 260 + Math.random() * 110;
+      car.lane = Math.floor(Math.random() * 3) - 1;
+      car.branch = Math.random() < 0.5 ? -1 : 1;
     }
+    const carSpread = getForkSpread(car.s);
+    const carBranchX = carSpread > 0.2 ? car.branch * (carSpread * 0.5) : 0;
+    const carX = getRoadCenterX(car.s) + carBranchX + car.lane * 3.1;
+    const carZ = -(car.s - state.roadS);
 
-    // =========================================================================
-    // 9. UI CONTROLS & MODE TRANSITIONS
-    // =========================================================================
-    const startScreen = document.getElementById('start-screen');
-    const hudOverlay = document.getElementById('hud-overlay');
-    const touchControls = document.getElementById('touch-controls');
+    car.mesh.position.set(carX, 0, carZ);
+    const nextX = getRoadCenterX(car.s + 2) + carBranchX + car.lane * 3.1;
+    car.mesh.rotation.y = Math.atan2(carX - nextX, 2);
 
-    // Populate Color Swatches
-    const swatchesContainer = document.getElementById('color-swatches');
-    RIDER_COLORS.forEach((col, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `swatch-btn w-9 h-9 rounded-full cursor-pointer border-2 border-white/20 ${idx === 0 ? 'active' : ''}`;
-      btn.style.backgroundColor = col.css;
-      btn.title = col.name;
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        applyRiderColor(idx);
-      });
-      swatchesContainer.appendChild(btn);
-    });
-
-    // Scooter Selection Buttons
-    const btnDualtron = document.getElementById('btn-scooter-dualtron');
-    const btnKukirin = document.getElementById('btn-scooter-kukirin');
-
-    btnDualtron.addEventListener('click', () => {
-      state.selectedScooter = 'dualtron';
-      btnDualtron.classList.add('active');
-      btnKukirin.classList.remove('active');
-      refreshScooterMesh();
-    });
-
-    btnKukirin.addEventListener('click', () => {
-      state.selectedScooter = 'kukirin';
-      btnKukirin.classList.add('active');
-      btnDualtron.classList.remove('active');
-      refreshScooterMesh();
-    });
-
-    function toggleCameraView() {
-      state.cameraView = state.cameraView === 'POV' ? 'CHASE' : 'POV';
-      const label = state.cameraView === 'POV' ? 'Rider POV' : 'Chase View';
-      document.getElementById('btn-toggle-cam-mode').textContent = label;
-      document.getElementById('hud-cam-btn').textContent = `View: ${label} (C)`;
+    // Collision check
+    if (state.running && state.yOffset < 1.15 && Math.abs(carZ) < 2.3 && Math.abs(carX - playerX) < 1.35) {
+      triggerCrash('HIT TRAFFIC CAR!');
     }
+  });
 
-    document.getElementById('btn-toggle-cam-mode').addEventListener('click', toggleCameraView);
-    document.getElementById('hud-cam-btn').addEventListener('click', toggleCameraView);
+  // Dynamic Speed Feel: FOV Warp + Speed Lines + Micro Road Vibration
+  const speedRatio = Math.min(1, state.speed / 29.17);
+  const targetFov = 68 + speedRatio * 36; // widens up to 104 deg for intense real-life speed sensation
+  camera.fov += (targetFov - camera.fov) * 0.14;
+  camera.updateProjectionMatrix();
 
-    function startRide() {
-      state.mode = 'PLAYING';
-      state.pos.set(2.2, 0, 0); // Start in right-hand cruising lane
-      state.heading = 0;
-      state.speed = 0;
-      state.wheeliePitch = 0;
-      state.wheelieVel = 0;
-      state.isWheelieActive = false;
-      state.jumpY = 0;
-      state.jumpVel = 0;
-      state.isGrounded = true;
-      state.activeTrick = null;
-      state.score = 0;
-      state.comboScore = 0;
-      state.comboMult = 1.0;
-      state.distanceMeters = 0;
-      state.lookYaw = 0;
+  document.getElementById('speed-lines').style.opacity = Math.max(0, (speedRatio - 0.42) * 1.45).toFixed(2);
 
-      clearTraffic();
-      resetWorld();
+  const vibeX = (Math.random() - 0.5) * 0.035 * speedRatio;
+  const vibeY = (Math.random() - 0.5) * 0.035 * speedRatio;
 
-      startScreen.classList.add('hidden');
-      hudOverlay.classList.remove('hidden');
-      hudOverlay.classList.add('flex');
-      touchControls.classList.remove('hidden');
-      touchControls.classList.add('flex');
-    }
+  // Camera Positioning (3rd Person vs 1st Person with strict 180-deg forward look)
+  if (state.pov === '3rd') {
+    playerRoot.visible = true;
+    const camDist = 4.3 - speedRatio * 0.5;
+    const camHeight = 2.15 + state.yOffset * 0.4;
+    const lookDist = 18;
+    const targetCamX = playerX + Math.sin(state.lookYaw) * 1.8 + vibeX;
+    camera.position.set(targetCamX, camHeight + vibeY, camDist);
+    camera.lookAt(
+      playerX - Math.sin(state.lookYaw) * lookDist,
+      1.35 + state.yOffset * 0.3,
+      -Math.cos(state.lookYaw) * lookDist
+    );
+  } else {
+    // 1st Person Helmet POV
+    playerRoot.visible = false;
+    const headY = 1.68 + state.yOffset + Math.sin(THREE.MathUtils.degToRad(state.wheelieAngle)) * 0.45;
+    camera.position.set(playerX + vibeX, headY + vibeY, -0.45);
+    const lookDist = 24;
+    camera.lookAt(
+      playerX - Math.sin(state.lookYaw) * lookDist,
+      headY + Math.sin(THREE.MathUtils.degToRad(state.wheelieAngle)) * 6,
+      -0.45 - Math.cos(state.lookYaw) * lookDist
+    );
+  }
 
-    function enterMenuMode() {
-      state.mode = 'MENU';
-      state.speed = 0;
-      state.wheeliePitch = 0;
-      state.isWheelieActive = false;
-      state.activeTrick = null;
-      riderPivot.visible = true;
+  // Update HUD Readouts
+  document.getElementById('hud-speed').textContent = Math.round(state.speed * 3.6);
+  document.getElementById('hud-score').textContent = state.score.toLocaleString();
+  document.getElementById('hud-dist').textContent = `${Math.floor(state.distance)}m`;
 
-      hudOverlay.classList.add('hidden');
-      hudOverlay.classList.remove('flex');
-      touchControls.classList.add('hidden');
-      touchControls.classList.remove('flex');
-      startScreen.classList.remove('hidden');
-    }
+  renderer.render(scene, camera);
+}
 
-    document.getElementById('btn-start-ride').addEventListener('click', startRide);
-    document.getElementById('hud-garage-btn').addEventListener('click', enterMenuMode);
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
-    // =========================================================================
-    // 10. HUD UPDATE & MAIN RENDER LOOP
-    // =========================================================================
-    const hudSpeed = document.getElementById('hud-speed');
-    const hudSpeedBar = document.getElementById('hud-speed-bar');
-    const hudScore = document.getElementById('hud-score');
-    const hudDistance = document.getElementById('hud-distance');
-    const hudBestCombo = document.getElementById('hud-best-combo');
-
-    function updateHUD() {
-      if (state.mode !== 'PLAYING') return;
-      const spec = SCOOTER_SPECS[state.selectedScooter];
-      const kmh = Math.round(state.speed * 3.6);
-      hudSpeed.textContent = kmh;
-      hudSpeedBar.style.width = `${Math.min(100, (state.speed / spec.maxSpeed) * 100)}%`;
-      hudScore.textContent = state.score.toLocaleString();
-      hudDistance.textContent = `${(state.distanceMeters / 1000).toFixed(2)} km`;
-      hudBestCombo.textContent = state.bestCombo.toLocaleString();
-    }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Initialize world for menu background
-    resetWorld();
-
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-
-      if (state.mode === 'PLAYING') {
-        updateScooterPhysics(dt);
-        updateTraffic(dt);
-        updateHUD();
-      } else {
-        // Gentle idle bob on menu showcase
-        playerRoot.position.set(0, 0, 0);
-        playerRoot.rotation.set(0, 0, 0);
-      }
-
-      updateCamera(dt);
-      renderer.render(scene, camera);
-    }
-
-    window.onload = () => {
-      animate();
-    };
-  </script>
+animate();
+</script>
 </body>
 </html>
